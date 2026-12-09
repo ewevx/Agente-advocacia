@@ -30,7 +30,7 @@ Fora do horário de atendimento, o assistente virtual registra o seu contato e i
 
 ## Privacidade (LGPD)
 
-Pedimos apenas o mínimo de dados necessário para o atendimento. Você pode pedir para falar com uma pessoa a qualquer momento e pode pedir para não receber mais mensagens.
+Pedimos apenas o mínimo de dados necessário para o atendimento. Você pode pedir para falar com uma pessoa a qualquer momento e pode pedir para não receber mensagens. O texto da conversa fica guardado por até 30 dias para a equipe acompanhar o atendimento. Não envie CPF, RG ou dados de cartão.
 
 ## Limites do assistente virtual
 

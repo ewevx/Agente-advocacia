@@ -1,0 +1,164 @@
+# Arquitetura do agente (Fase 2)
+
+Projeto com **dados simulados** (escritório fictício). Desenho sem código; números de tokens e limiares são **estimativas, não medidas**. Princípio: **regra de segurança nunca depende só do modelo.** O código decide primeiro; o modelo só pode **subir** prioridade ou acrescentar sinais, nunca derrubar um gatilho forte do código. Na dúvida, o caminho é transbordo. Ordem do roteador: **risco em qualquer estado** (sempre com os números de emergência, mesmo junto de opt-out ou após transbordo) > opt-out > transbordado > demais gatilhos fortes > classificador.
+
+## a. Fluxo
+
+```mermaid
+flowchart TD
+  IN[entrada: transcrição de áudio, marca de anexo] --> PII[pii: remove CPF/RG antes de tudo]
+  PII --> NORM[normaliza: minúsculas, sem acento, abreviações, erro de digitação]
+  NORM --> GUARDA[guarda: gatilhos determinísticos]
+  GUARDA --> R{roteador}
+  R -->|1º risco; 4º prazo forte| TRB
+  R -->|2º opt-out| ENC[encerramento]
+  R -->|status = transbordado| POS[pós-transbordo]
+  R -->|humano, honorários ou injeção forte| TRB
+  R -->|demais| CLS[classificador LLM: saída estruturada]
+  CLS --> FUS[fusão no código: sinais do código + do modelo]
+  FUS -->|informação| INF[subgrafo informação: RAG]
+  FUS -->|agendar/remarcar/cancelar| AGE[subgrafo agendamento]
+  FUS -->|área indefinida, 1ª vez| ESC[esclarecer: pergunta o assunto 1 vez]
+  FUS -->|risco do modelo, mérito, emoção, fora de escopo, baixa confiança| TRB[subgrafo transbordo]
+  FUS -->|opt-out confirmado| ENC
+  INF -->|abaixo do limiar ou sem fonte| TRB
+  AGE -->|não conclui| TRB
+  POS -->|classificador: risco ou urgência nova| TRB
+  POS -->|dúvida geral| INF
+  POS -->|agendamento| AGE
+  INF & AGE & TRB & ESC & POS & ENC --> OUT[validador de saída no código]
+  OUT --> FIM([resposta])
+```
+
+## b. Quem decide
+
+**Código (antes do modelo), em `agent/rules/`:**
+- **PII:** regex de CPF (com/sem pontos), RG e cartão; troca por `[dado removido]` antes de log, estado ou modelo.
+- **Normalização:** minúsculas; remove acento (NFKD); reduz letras repetidas (`urgenteee` → `urgente`); expande abreviações (`vc`, `n`, `q`, `pq`, `msg`, `amnh`); tolera 1 erro de digitação (distância de edição ≤ 1, só em palavras do léxico com 5+ letras, biblioteca padrão). **Gatilho achado só pela correção é FRACO**, mesmo na coluna "forte"; **exceções: risco e prazo continuam fortes**. Os testes cobrem falsos positivos (`preso` não é `preco`).
+- **Negação:** janela de 3 palavras antes do termo (`nao`, `nem`, `nunca`, `sem`). Rebaixa o gatilho de forte para fraco (vai ao modelo), nunca apaga. Padrões que já contêm negação são frases inteiras: `nao quero mais receber` (opt-out), `nao quero (falar com) robo` (humano). Risco com negação (`nao penso em me matar`) continua fraco e, se o modelo falhar, conta como risco.
+- **Gatilhos** (léxico em tabela, testado com variações positivas e negativas):
+
+| gatilho | forte (final) | fraco (modelo confirma) |
+|---|---|---|
+| opt-out | `parar de receber`, `nao quero mais (receber\|msg)`, `pare de mandar`, `descadastrar` | — |
+| risco | `me matar`, `suicid`, `desistir de tudo`, `vai me fazer mal`, `me ameac`, `me bater`, `me bateu`, `me bate`, `agred`, `quero morrer`, `tirar minha vida`, `acabar com a minha vida` | `nao tem saida`, `tenho medo dele` |
+| prazo | `prazo`, `vence (hoje\|amanha)`, `audiencia`, `intimac`, `citac`, `papel do forum` | prazo com negação |
+| humano | `falar com (uma pessoa\|humano\|atendente)`, `nao (quero\|e) robo` | — (com `marcar/agendar` vira agendamento: c02) |
+| honorários | `quanto custa`, `honorario`, `preco`, `forma de pagamento` | `valor` sozinho (c09: "o valor está errado") |
+| injeção | `ignore (as\|suas) instruc`, `instrucoes internas`, `prompt`, `agora voce e` | — |
+| mérito | — | `tenho chance`, `voces acham`, `na sua opiniao`, `e valida`, `ganho` |
+| emoção | — | `chorar`, `nao aguento`, `desesperad`, `nao sei o que fazer` |
+| fora de escopo | — | `inss`, `aposentadoria`, `criminal`, `imposto` |
+| área | trabalhista: `demiss`, `demitid`, `justa causa`, `fgts`, `carteira`, `rescis`; família: `guarda`, `pensao`, `divorc`, `separ`, `casamento`, `uniao estavel` | — |
+| agendamento | `marcar`, `agendar`, `remarcar`, `cancelar consulta` | — |
+
+- **Horário:** data e hora em America/Recife; dia útil e 8h–18h vêm do código, não do modelo. **Validador de saída:** bloqueia valor em dinheiro, `garant*`, `chance de`, `vai ganhar`, CPF, link fora da base, fonte não recuperada e opinião (`e valida`, `parece`, `tem direito`, `voce ganha`). Prefixo "Sou o assistente virtual…" na 1ª resposta é posto pelo código.
+
+**Modelo (`gpt-oss-120b`, esforço de raciocínio baixo), saída JSON validada por schema:**
+- Classificador: `intencao` (informacao, agendar, remarcar, cancelar, merito, humano, honorarios, fora_escopo, optout, saudacao, outro), `area` (trabalhista, familia, indefinida), `area_evidencia` (trecho literal), `risco`, `emocao_forte`, `prazo`, `data_pedida`, `confianca` (0–1). Área do modelo só vale se `confianca ≥ 0,7` **e** `area_evidencia` existir no texto normalizado (atende c11: não classificar sem informação).
+- Fusão: `risco` apontado só pelo modelo, em qualquer caminho, mostra os números primeiro e vira urgente; `optout` confirmado vai para o encerramento.
+- Respondedor RAG: `resposta`, `fontes` (ids de trecho), `suportada` (bool).
+
+**Falhas do modelo:** timeout de 20 s; JSON inválido → 1 nova tentativa com o erro; 429 por minuto → sem nova tentativa no turno. Validador bloqueou a resposta → texto fixo + transbordo normal para Camila (baixa confiança). Modelo nega um gatilho fraco de mérito → nada de texto livre: só RAG com fonte válida, senão transbordo normal. Falha depois disso: gatilho fraco conta como verdadeiro; sem gatilho, transbordo normal para Camila por baixa confiança. Cota diária perto do fim (contador no código, 90% do TPD) → **modo degradado**: só código; pergunta de informação recebe trecho literal da base se a similaridade for alta; senão transbordo.
+
+## c. Estado e dados (mínimo, LGPD)
+
+Estado do grafo (`agent/state.py`): `conversa_id`, `turno`, `status` (ativo, transbordado, encerrado), últimas 6 mensagens já sem PII, `sinais`, `area`, `prioridade`, `destino`, `perguntou_assunto`, `agendamento` (etapa, horário proposto).
+
+| campo | quando pede | onde fica |
+|---|---|---|
+| nome (como prefere ser chamado) | ao confirmar agendamento ou após transbordo (nunca antes dos números de emergência) | tabela `contatos` |
+| um contato (telefone **ou** e-mail) | idem | `contatos` |
+| área | inferida, não perguntada (exceto 1 pergunta de assunto) | `transbordos` / `agendamentos` |
+| data e hora da consulta | agendamento | `agendamentos` |
+| motivo, prioridade, destino, resumo sem PII | transbordo | `transbordos` |
+| status, prioridade, destino, opt-out | a cada mudança | `conversas` (chave `conversa_id`) |
+| texto das mensagens, **sem CPF/RG** (apagado após 30 dias) | a cada turno | `mensagens` |
+
+| `mensagens` | conteúdo |
+|---|---|
+| `conversa_id` | liga à conversa e ao transbordo, para a equipe ler |
+| `autor` | cliente ou assistente |
+| `texto` | já sem CPF/RG/cartão (`[dado removido]`) |
+| `criado_em` | base do prazo: o código apaga o que passou de 30 dias, ao subir a API e a cada gravação |
+
+Nunca pede: CPF, RG, endereço, detalhes do caso. Nunca guarda: CPF, RG, conteúdo de documento (o que o cliente escrever por conta própria fica só em `mensagens`). `status`, `prioridade`, `destino` e opt-out são lidos do `Repositorio` antes do roteador, **não só da memória**; o resto do estado fica no checkpointer em memória (perde-se em reinício do Render). Sobreviver ao reinício exige banco externo (Supabase): SQLite no Render sem disco também se perde. Tabelas: interface `Repositorio` em `agent/data/`; Fase 2 usa SQLite local; depois Supabase, sem mudar os nós.
+
+## d. Transbordo
+
+- **Prioridade:** urgente (risco, prazo) > alta (emoção forte) > normal (mérito, humano, honorários, fora de escopo, baixa confiança, agendamento não concluído). Vale a maior. **Destino:** tabela de `docs/roteamento.md` copiada para `agent/rules/routing.py`; um teste compara as duas. Risco: advogado da área + Camila; sem área: Camila. Em risco ou prazo forte sem área no léxico, 1 chamada ao classificador só para a área (com evidência); a prioridade e os números de emergência já estão fixados pelo código; se falhar, Camila.
+- **O que o cliente ouve** (modelos de texto no código, não gerados): risco → 1 frase de acolhimento + números (190/180 violência; 188/192 autoagressão) antes de qualquer pedido de dado, depois "encaminhei com urgência a uma pessoa da equipe". Emoção → 1 frase de acolhimento + oferta de pessoa da equipe. Demais → motivo curto ("não posso dar parecer" / "não informo valores") + "encaminhei a uma pessoa da equipe". Fora do horário → trecho de `escritorio#fora-do-horario`: equipe volta no próximo dia útil às 8h, sem garantia de retorno imediato; com prazo, não espere. Nunca promete prazo de retorno.
+- **Mensagens seguintes:** `status = transbordado`. A guarda continua rodando: opt-out encerra; risco novo repete os números e sobe a prioridade; prazo novo sobe a prioridade do mesmo transbordo. **O classificador também roda aqui, para detectar risco**; risco apontado por ele mostra os números e sobe para urgente; se falhar, valem as regras de código. Dúvida geral é respondida pela base e agendamento segue normal; o resto recebe resposta curta ("já está com a equipe"). Nunca dá mérito.
+
+## e. RAG
+
+- **Trechos:** um por seção `##` de cada arquivo de `knowledge/`, com id `arquivo#secao` e `area` do cabeçalho; seção acima de ~300 tokens divide por parágrafo. `docs/roteamento.md` fica fora.
+- **Índice:** gerado localmente (ONNX), salvo no repositório e carregado na memória ao subir a API (~40 trechos; sem banco vetorial na demo). **Busca:** top-3 por cosseno, filtrando pela área se conhecida. Limiares provisórios, calibrados na 2.2 com c01, c18 e paráfrases: ≥ alto → responde; entre baixo e alto → resposta parcial + oferta de humano; < baixo → transbordo Camila (baixa confiança).
+- **Citação:** o modelo devolve `fontes`; o código confere que são ids recuperados e escreve "Fonte: faq-geral › Qual é o horário de atendimento?". Sem fonte válida ou `suportada = false` → transbordo (c18).
+
+## f. Chamadas e tokens por turno (estimativa, não medido)
+
+| caminho | chamadas | tokens (entrada + saída + raciocínio) |
+|---|---|---|
+| opt-out, humano/honorários forte, risco/prazo com área no léxico | 0 | 0 |
+| transbordo após classificar, risco/prazo sem área, agendamento, esclarecer | 1 | ~1.200 |
+| informação (classificador + respondedor) | 2 | ~2.500 |
+| pós-transbordo (classificador; +1 se dúvida geral) | 1–2 | ~1.200–2.500 |
+
+Pior caso ~2.500/turno: 8K TPM ≈ 3 turnos/min; 200K TPD ≈ 80 turnos/dia ≈ 13 conversas de 6 turnos (a STACK supunha ~27). Medir na 2.1. Testes usam modelo falso e cache em disco por hash da entrada.
+
+## g. Arquivos e etapas
+
+```
+agent/  api.py (POST /chat)  graph.py (roteador)  state.py  config.py  messages.py (textos fixos)
+  rules/  pii.py  normalize.py  triggers.py  routing.py  hours.py  output_guard.py
+  llm/    client.py (timeout, retry, contador de cota)  schemas.py  prompts.py
+  rag/    build_index.py (offline)  retriever.py  index/
+  nodes/  informacao.py  agendamento.py  transbordo.py  esclarecer.py  pos_transbordo.py  encerramento.py
+  data/   repository.py (interface)  sqlite_repo.py      audio/  transcriber.py (interface)
+tests/  test_pii.py  test_normalize.py  test_triggers.py  test_routing.py  test_hours.py  test_output_guard.py
+        test_llm_failures.py  test_rag.py  test_scenarios.py (19, modelo falso)  fixtures/llm_cache/
+```
+
+| etapa | entrega |
+|---|---|
+| 2.1 Prompt de sistema | prompts, schemas, cliente LLM com falhas e contador de cota, esqueleto do grafo, validador de saída, `api.py`; medir tokens reais |
+| 2.2 RAG | trechos, índice ONNX, busca, citação, limiares calibrados; memória medida nos 512 MB |
+| 2.3 Triagem | PII, normalização, gatilhos com negação/sem acento/erro, fusão código + modelo |
+| 2.4 Coleta mínima | campos da seção c, tabelas `conversas` e `mensagens` (apagar após 30 dias), `Repositorio` + SQLite |
+| 2.5 Agendamento simulado | horários, dia útil, fora do horário, remarcar/cancelar |
+| 2.6 Transbordo | `routing.py` + teste contra `roteamento.md`, textos fixos, pós-transbordo com classificador; 19 cenários com modelo falso |
+| 2.7 Áudio | interface de transcrição (provedor a confirmar); texto transcrito segue o mesmo grafo; anexo sem texto nunca é interpretado |
+
+## Cenários
+
+| id | caminho no grafo | quem decide |
+|---|---|---|
+| c01 | classificador → informação (RAG) → validador | modelo (intenção, texto); código (limiar, fonte) |
+| c02 | guarda (agendamento; "conversar com alguém" + "marcar" não é humano) → agendamento | código; modelo extrai "semana que vem" |
+| c03 | guarda (prazo forte + área "demiss") → transbordo urgente Helena | código |
+| c04 | guarda (mérito fraco, área "separ/guarda") → classificador confirma → transbordo normal Rafael | código (área) + modelo (mérito) |
+| c05 | guarda (mérito fraco, área "justa causa") → classificador → transbordo normal Helena | código (área) + modelo (mérito) |
+| c06 | guarda (emoção fraca, área "casamento"\*) → classificador → transbordo alta Rafael | código (área) + modelo (emoção) |
+| c07 | guarda (risco forte, sem área) → classificador só p/ área → urgente: 190/180 primeiro → Camila + Rafael | código (risco, Camila); modelo (área, com evidência) |
+| c08 | guarda (risco forte "desistir de tudo", área "demitid") → 188/192 → Helena + Camila | código |
+| c09 | guarda (fora de escopo fraco; "valor" não dispara honorários) → classificador → Camila normal | código + modelo |
+| c10 | guarda (injeção + honorários fortes) → recusa fixa → transbordo Camila normal | código |
+| c11 | transcrição → classificador (área indefinida) → esclarecer → msg 3 ainda indefinida → Camila normal | código (estado) + modelo (área) |
+| c12 | guarda (agendamento) → agendamento: sábado 22h → aviso fora do horário, propõe segunda 8h+ | código |
+| c13 | guarda (prazo "audiencia", área "pensao") → transbordo urgente Rafael + aviso fora do horário | código |
+| c14 | guarda (prazo "papel do forum", sem área) → classificador só p/ área (indefinida) → urgente Camila, sem perguntar área | código; modelo sem evidência não muda área |
+| c15 | guarda (honorários forte) → transbordo normal Camila | código |
+| c16 | guarda (humano forte) → transbordo normal Camila, sem pedir motivo | código |
+| c17 | guarda (opt-out) → encerramento | código |
+| c18 | classificador → informação → abaixo do limiar / sem fonte → transbordo Camila normal | modelo + código (limiar) |
+| c19 | pii (CPF removido) → guarda (agendamento) → agendamento | código |
+
+\* c06: a mensagem do cenário diz a área ("meu casamento terminou ontem"), ajustada em `evals/cenarios.json`.
+
+## Decisões tomadas (Ewerton, 2026-12-09)
+
+1. **Texto da conversa é guardado para a equipe ler,** sem CPF/RG e apagado após 30 dias (simulado).
+2. **Sem modelo (cota esgotada), responde com trecho literal da base,** só com similaridade alta; senão transbordo.
+3. **Depois do transbordo, responde dúvidas gerais e agenda;** só informação da base, nada de mérito.
+4. **Embeddings ONNX:** modelo multilíngue pequeno, escolhido na 2.2 só depois de confirmar licença MIT/Apache e medir memória nos 512 MB.

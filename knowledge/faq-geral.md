@@ -30,4 +30,4 @@ Sim. Você pode enviar áudio de até 1 minuto, que é transcrito, e arquivos PD
 Você pode pedir ao assistente virtual ou falar com a recepção (Camila Duarte, recepção e agenda).
 
 ## Como meus dados são usados e como paro de receber mensagens?
-Usamos apenas o mínimo de dados necessário para o seu atendimento e agendamento, conforme a LGPD. Você pode pedir para não receber mais mensagens ou para falar com uma pessoa da equipe a qualquer momento.
+Usamos apenas o mínimo de dados necessário para o seu atendimento e agendamento, conforme a LGPD. Você pode pedir para não receber mais mensagens ou para falar com uma pessoa da equipe a qualquer momento. O texto da conversa fica guardado por até 30 dias para a equipe acompanhar o atendimento. Não envie CPF, RG ou dados de cartão.

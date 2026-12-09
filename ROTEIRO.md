@@ -17,6 +17,7 @@
 
 ## Fase 2 — Agente
 - [ ] Fase concluída
+- [ ] 2.0 Arquitetura do agente
 - [ ] 2.1 Prompt de sistema
 - [ ] 2.2 RAG
 - [ ] 2.3 Triagem
@@ -34,6 +35,7 @@
 
 ## Fase 4 — Painel
 - [ ] Fase concluída
+- [ ] 4.0 Banco no Supabase
 - [ ] 4.1 Template
 - [ ] 4.2 Atendimentos
 - [ ] 4.3 Conversa
