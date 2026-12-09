@@ -1,0 +1,11 @@
+.env*
+!.env.example
+.venv
+__pycache__
+node_modules
+.next
+*.db
+chroma/
+.claude/settings.local.json
+ROTEIRO_P1.md
+docs/referencias/
