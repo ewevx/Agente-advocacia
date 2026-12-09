@@ -7,13 +7,13 @@
 - [x] 0.3 Pesquisa de repositórios de apoio
 
 ## Fase 1 — Persona e base
-- [ ] Fase concluída
-- [ ] 1.1 Escritório
-- [ ] 1.2 Equipe
-- [ ] 1.3 Serviços
-- [ ] 1.4 FAQ por área
-- [ ] 1.5 Personas
-- [ ] 1.6 Cenários
+- [x] Fase concluída
+- [x] 1.1 Escritório
+- [x] 1.2 Equipe
+- [x] 1.3 Serviços
+- [x] 1.4 FAQ por área
+- [x] 1.5 Personas
+- [x] 1.6 Cenários
 
 ## Fase 2 — Agente
 - [ ] Fase concluída
@@ -23,6 +23,7 @@
 - [ ] 2.4 Coleta mínima
 - [ ] 2.5 Agendamento simulado
 - [ ] 2.6 Transbordo
+- [ ] 2.7 Áudio: transcrição e mesmas regras do texto
 
 ## Fase 3 — Avaliação
 - [ ] Fase concluída
@@ -40,6 +41,7 @@
 - [ ] 4.5 Base editável
 - [ ] 4.6 Agenda
 - [ ] 4.7 Relatório de qualidade
+- [ ] 4.8 Anexos: upload, visualização pela equipe e exclusão
 
 ## Fase 5 — Automações
 - [ ] Fase concluída

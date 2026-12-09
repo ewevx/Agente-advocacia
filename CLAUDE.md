@@ -47,10 +47,11 @@ Nunca fazer commit nem push; sugerir mensagem só se pedido.
 
 ## Decisões
 - Painel: Next.js na Vercel. Agente: API Python com LangGraph no Render.
-  Banco: Supabase. Não usar Streamlit. Limites a validar na etapa 0.2.
+  Banco: Supabase. Não usar Streamlit. Limites em docs/STACK.md.
 - Stack grátis só para demo; uso comercial exige rever a hospedagem.
 - Canal: chat web primeiro; Telegram na Fase 5; WhatsApp só no opcional futuro.
 - Áreas do escritório fictício: trabalhista e família.
+- Escritório fictício: Maré Alta Advocacia (perfil em knowledge/escritorio.md).
 - Agenda: tabela própria simulada no painel, sem integração externa.
 - Repos (docs/REPOS.md, 2026-12-09): painel adapta Chronicle (MIT); transbordo só estuda a doc oficial do LangGraph; avaliação com juiz LLM próprio em pytest, sem framework.
 - Chat adapta componentes do prompt-kit (MIT), sem vercel/ai; API em requisição e resposta simples, sem streaming na demo.
