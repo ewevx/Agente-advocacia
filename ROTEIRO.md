@@ -17,8 +17,8 @@
 
 ## Fase 2 — Agente
 - [ ] Fase concluída
-- [ ] 2.0 Arquitetura do agente
-- [ ] 2.1 Prompt de sistema
+- [x] 2.0 Arquitetura do agente
+- [x] 2.1 Prompt de sistema
 - [ ] 2.2 RAG
 - [ ] 2.3 Triagem
 - [ ] 2.4 Coleta mínima

@@ -9,3 +9,4 @@ chroma/
 .claude/settings.local.json
 ROTEIRO_P1.md
 docs/referencias/
+.pytest_cache/

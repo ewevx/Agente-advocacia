@@ -24,7 +24,7 @@ Legenda: **NÃO CONFIRMADO** = não encontrado em fonte oficial lida. Trechos en
 - **Memória nos 512 MB:** a medir na Fase 2.
 - **Licença do modelo ONNX:** NÃO CONFIRMADO (ver seção 5).
 
-## 3. Orçamento de tokens (estimativa, não medido)
+## 3. Orçamento de tokens (medido em parte, 2026-12-09)
 
 Modelos propostos (Groq, plano grátis):
 - **Agente:** `openai/gpt-oss-120b`.
@@ -32,15 +32,33 @@ Modelos propostos (Groq, plano grátis):
 - **Reserva:** Gemini (a confirmar; ver seção 5).
 - `qwen3.8-27b` tem o mesmo limite, sem papel definido.
 
-Premissas (estimativa, não medido):
-- Conversa: 6 turnos × ~1.200 tokens (entrada + saída) ≈ 7.200 tokens.
-- Cenário de avaliação: ~1.500 tokens do agente + ~1.000 do juiz.
-- Tokens de raciocínio do modelo ainda precisam ser medidos.
+### Medido
 
-Conta, na mesma cota de 200.000 tokens/dia (TPD):
-- Agente: 200.000 ÷ 7.200 ≈ **27 conversas/dia**, ou 200.000 ÷ 1.500 ≈ **133 cenários/dia**. Não somar: ambos consomem a mesma cota.
+Uma execução de `scripts/measure_tokens.py` em 2026-12-09, `openai/gpt-oss-120b`, esforço de raciocínio baixo, mensagens fictícias, uma amostra de cada chamada. Todas terminaram com `finish_reason=stop`.
+
+| chamada | entrada | saída (inclui raciocínio) | raciocínio | total |
+|---|---|---|---|---|
+| classificador, mensagem curta | 543 | 136 | 46 | 679 |
+| classificador, mensagem longa | 568 | 189 | 90 | 757 |
+| respondedor, 3 trechos curtos da `faq-geral` (508 caracteres) | 450 | 106 | 42 | 556 |
+
+### Por turno (calculado a partir das medidas)
+
+| turno | chamadas | tokens |
+|---|---|---|
+| resolvido só pelo código | 0 | 0 (pelo desenho, não medido) |
+| só classificação | 1 | 679 a 757 |
+| informação (classificador + respondedor) | 2 | 1.235 a 1.313 (soma das medidas; o caminho completo não foi executado) |
+
+Não medido: trechos do tamanho máximo do desenho (~300 tokens cada), nova tentativa por JSON inválido e pós-transbordo. Com 3 trechos grandes, o turno de informação pode chegar a ~2.100 (estimativa).
+
+### Contas (estimativa)
+
+Substituem a premissa anterior de ~1.200 tokens por turno. Cota de 200.000 tokens/dia (TPD):
+- Conversa de 6 turnos: 6 × 679 a 1.313 ≈ 4.100 a 7.900 tokens ≈ **25 a 49 conversas/dia**. Com trechos grandes (~2.100 por turno), cerca de **15**.
+- Cenário de avaliação: ~1.500 tokens do agente + ~1.000 do juiz (não medido). Agente: 200.000 ÷ 1.500 ≈ **133 cenários/dia**. Não somar com as conversas: ambos consomem a mesma cota.
 - Juiz (gpt-oss-20b, cota própria por modelo): 200.000 ÷ 1.000 ≈ **200 chamadas/dia**.
-- Limite por minuto (8K TPM): cerca de **6 turnos** ou **5 cenários** por minuto, contando só tokens do agente. A avaliação precisa de pausas.
+- Limite por minuto (8K TPM): cerca de **6 turnos de informação**, **10 turnos só de classificação** ou **5 cenários** por minuto, contando só tokens do agente. A avaliação precisa de pausas.
 
 ## 4. Como contornar (só soluções grátis e permitidas)
 

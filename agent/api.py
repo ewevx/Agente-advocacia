@@ -1,0 +1,43 @@
+"""HTTP API. Local use only in this step: no authentication, no PII removal yet."""
+
+import uuid
+from functools import lru_cache
+
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel, ConfigDict, Field
+
+from agent.config import Settings, groq_api_key, load_settings
+from agent.graph import Agent
+from agent.llm.client import GroqLLMClient
+from agent.state import Deps
+
+app = FastAPI(title="Maré Alta - assistente virtual (dados simulados)")
+
+
+class ChatRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    conversa_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    mensagem: str = Field(min_length=1, max_length=Settings.max_message_chars)
+
+
+class ChatResponse(BaseModel):
+    conversa_id: str
+    resposta: str
+    status: str
+
+
+@lru_cache
+def get_agent() -> Agent:
+    settings = load_settings()
+    llm = GroqLLMClient(api_key=groq_api_key(), settings=settings)
+    return Agent(Deps(llm=llm, settings=settings))
+
+
+@app.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest, agent: Agent = Depends(get_agent)) -> ChatResponse:
+    conversa_id = request.conversa_id or uuid.uuid4().hex
+    state = agent.chat(conversa_id, request.mensagem)
+    return ChatResponse(
+        conversa_id=conversa_id, resposta=state["resposta"], status=state["status"]
+    )

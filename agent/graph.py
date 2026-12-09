@@ -1,0 +1,169 @@
+"""Router and graph. The order of the checks follows ARQUITETURA.md:
+
+risk (any state) > opt-out > already handed off > other strong triggers > classifier
+"""
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.runtime import Runtime
+
+from agent import messages
+from agent.nodes.agendamento import agendar
+from agent.nodes.classificador import classificar
+from agent.nodes.encerramento import apos_encerramento, encerrar
+from agent.nodes.esclarecer import esclarecer
+from agent.nodes.informacao import informar
+from agent.nodes.pos_transbordo import ja_com_a_equipe
+from agent.nodes.transbordo import flags, raise_priority, transbordar
+from agent.rules.output_guard import check_output
+from agent.state import (
+    STATUS_ACTIVE,
+    STATUS_CLOSED,
+    STATUS_HANDED_OFF,
+    AgentState,
+    Deps,
+    TurnContext,
+)
+
+_STRONG_HANDOFF = ("prazo", "humano", "honorarios", "injecao")
+_MODEL_HANDOFF = ("prazo", "emocao", "merito", "honorarios", "humano", "fora_escopo")
+
+
+def guarda(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
+    """Start the turn: clear the previous turn's data and run the code triggers."""
+    found = runtime.context.deps.guard(runtime.context.text)
+    return {
+        "turno": state.get("turno", 0) + 1,
+        "status": state.get("status", STATUS_ACTIVE),
+        "area": state.get("area", "indefinida"),
+        "sinais": {"strong": sorted(found.strong), "weak": sorted(found.weak)},
+        "classificacao": None,
+        "falha": False,
+        "resposta": "",
+        "do_modelo": False,
+        "fontes": [],
+        "fontes_recuperadas": [],
+        "links_permitidos": [],
+    }
+
+
+def route_by_code(state: AgentState) -> str:
+    strong = set(state["sinais"]["strong"])
+    if "risco" in strong:
+        return "transbordo"
+    if "optout" in strong:
+        return "encerramento"
+    # Closed and handed-off conversations still go to the classifier to detect risk.
+    if state["status"] in (STATUS_CLOSED, STATUS_HANDED_OFF):
+        return "classificador"
+    if strong.intersection(_STRONG_HANDOFF):
+        return "transbordo"
+    return "classificador"
+
+
+def route_by_model(state: AgentState, runtime: Runtime[TurnContext]) -> str:
+    found = flags(state)
+    model = state.get("classificacao")
+    status = state["status"]
+
+    if found["risco"]:
+        return "transbordo"
+    if status == STATUS_CLOSED:
+        return "apos_encerramento"
+    if model is None:  # model failure
+        return "pos_transbordo" if status == STATUS_HANDED_OFF else "transbordo"
+
+    confident = model["confianca"] >= runtime.context.deps.settings.min_confidence
+    intent = model["intencao"]
+    if found["optout"]:
+        return "encerramento"
+
+    if status == STATUS_HANDED_OFF:
+        if found["prazo"] or found["emocao"] or not confident:
+            return "pos_transbordo"
+        if intent == "informacao":
+            return "informacao"
+        return "agendamento" if found["agendamento"] else "pos_transbordo"
+
+    if any(found[key] for key in _MODEL_HANDOFF):
+        return "transbordo"
+    if (
+        intent in ("saudacao", "outro")
+        and state["area"] == "indefinida"
+        and not state.get("perguntou_assunto")
+    ):
+        return "esclarecer"
+    if not confident:
+        return "transbordo"
+    # A weak merit trigger denied by the model: only a sourced answer, never free text.
+    if intent == "informacao" or "merito" in state["sinais"]["weak"]:
+        return "informacao"
+    if found["agendamento"]:
+        return "agendamento"
+    return "transbordo"
+
+
+def saida(state: AgentState) -> dict:
+    """Validate the reply and add the virtual-assistant notice to the first one."""
+    update: dict = {}
+    reply = state["resposta"]
+    violations = check_output(
+        reply,
+        from_model=state["do_modelo"],
+        sources=state["fontes"],
+        retrieved_ids=state["fontes_recuperadas"],
+        allowed_links=state["links_permitidos"],
+    )
+    if violations:
+        reply = messages.LOW_CONFIDENCE
+        if state["status"] == STATUS_ACTIVE:
+            update["status"] = STATUS_HANDED_OFF
+            update["prioridade"] = raise_priority(state.get("prioridade"), "normal")
+    if state["turno"] == 1:
+        reply = f"{messages.ASSISTANT_PREFIX} {reply}"
+    update["resposta"] = reply
+    return update
+
+
+def build_graph():
+    replies = {
+        "transbordo": transbordar,
+        "encerramento": encerrar,
+        "apos_encerramento": apos_encerramento,
+        "pos_transbordo": ja_com_a_equipe,
+        "informacao": informar,
+        "agendamento": agendar,
+        "esclarecer": esclarecer,
+    }
+    graph = StateGraph(AgentState, context_schema=TurnContext)
+    graph.add_node("guarda", guarda)
+    graph.add_node("classificador", classificar)
+    graph.add_node("saida", saida)
+    for name, node in replies.items():
+        graph.add_node(name, node)
+        graph.add_edge(name, "saida")
+
+    graph.add_edge(START, "guarda")
+    graph.add_conditional_edges(
+        "guarda",
+        route_by_code,
+        ["transbordo", "encerramento", "pos_transbordo", "classificador"],
+    )
+    graph.add_conditional_edges("classificador", route_by_model, list(replies))
+    graph.add_edge("saida", END)
+    return graph.compile(checkpointer=InMemorySaver())
+
+
+class Agent:
+    """One compiled graph; conversations are kept in memory by `conversa_id`."""
+
+    def __init__(self, deps: Deps):
+        self.deps = deps
+        self.graph = build_graph()
+
+    def chat(self, conversa_id: str, text: str) -> AgentState:
+        return self.graph.invoke(
+            {"conversa_id": conversa_id},
+            config={"configurable": {"thread_id": conversa_id}},
+            context=TurnContext(text=text, deps=self.deps),
+        )

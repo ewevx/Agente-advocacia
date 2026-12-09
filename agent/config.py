@@ -1,0 +1,30 @@
+"""Runtime settings. Secrets come from the environment and are never logged."""
+
+import os
+from dataclasses import dataclass
+
+from dotenv import load_dotenv
+
+
+@dataclass(frozen=True)
+class Settings:
+    model: str = "openai/gpt-oss-120b"
+    reasoning_effort: str = "low"
+    max_completion_tokens: int = 1024
+    timeout_s: float = 20.0
+    tpd_limit: int = 200_000
+    degraded_ratio: float = 0.9
+    # Provisional thresholds, to be calibrated against the scenarios.
+    area_min_confidence: float = 0.7
+    min_confidence: float = 0.7
+    max_message_chars: int = 2000
+
+
+def load_settings() -> Settings:
+    load_dotenv()
+    return Settings(tpd_limit=int(os.getenv("GROQ_TPD_LIMIT") or Settings.tpd_limit))
+
+
+def groq_api_key() -> str | None:
+    load_dotenv()
+    return os.getenv("GROQ_API_KEY") or None
