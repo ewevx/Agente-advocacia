@@ -35,6 +35,8 @@ def classificar(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
         result.intencao == "optout" and result.confianca >= ctx.deps.settings.min_confidence
     )
     update: dict = {"classificacao": model}
-    if area := _accepted_area(result, ctx):
+    # The area named by the lexicon wins (both areas named stays undefined);
+    # the model only fills it when the text names none.
+    if not state.get("area_do_codigo") and (area := _accepted_area(result, ctx)):
         update["area"] = area
     return update

@@ -12,13 +12,21 @@ def raise_priority(current: str | None, new: str) -> str:
 
 
 def flags(state: AgentState) -> dict[str, bool]:
-    """Merge code signals and model output. A failed model confirms weak triggers."""
+    """Merge code signals and model output. A failed model confirms weak triggers.
+
+    The model can only add a flag, never remove a strong code trigger. The one
+    exception is "humano" while code found scheduling: booking a talk with someone
+    is scheduling (c02), whoever says it.
+    """
     signals = state.get("sinais") or {}
     strong, weak = set(signals.get("strong", ())), set(signals.get("weak", ()))
     model = state.get("classificacao") or {}
     if state.get("falha"):
         strong |= weak
     intent = model.get("intencao")
+    code_scheduling = "agendamento" in strong
+    if code_scheduling and intent == "humano":
+        intent = None
     return {
         "risco": "risco" in strong or model.get("risco", False),
         "prazo": "prazo" in strong or model.get("prazo", False),
@@ -29,7 +37,7 @@ def flags(state: AgentState) -> dict[str, bool]:
         "humano": "humano" in strong or intent == "humano",
         "merito": "merito" in strong or intent == "merito",
         "fora_escopo": "fora_escopo" in strong or intent == "fora_escopo",
-        "agendamento": intent in _SCHEDULING_INTENTS,
+        "agendamento": code_scheduling or intent in _SCHEDULING_INTENTS,
         "falha": bool(state.get("falha")),
     }
 

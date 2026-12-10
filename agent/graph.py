@@ -16,6 +16,7 @@ from agent.nodes.informacao import informar
 from agent.nodes.pos_transbordo import ja_com_a_equipe
 from agent.nodes.transbordo import flags, raise_priority, transbordar
 from agent.rules.output_guard import check_output
+from agent.rules.pii import remove_pii
 from agent.state import (
     STATUS_ACTIVE,
     STATUS_CLOSED,
@@ -30,12 +31,18 @@ _MODEL_HANDOFF = ("prazo", "emocao", "merito", "honorarios", "humano", "fora_esc
 
 
 def guarda(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
-    """Start the turn: clear the previous turn's data and run the code triggers."""
+    """Start the turn: clear the previous turn's data and run the code triggers.
+
+    The area named in the text replaces the previous one; both areas named
+    leaves it undefined. With no area word, the previous area is kept.
+    """
     found = runtime.context.deps.guard(runtime.context.text)
+    area = found.area if found.areas else state.get("area", "indefinida")
     return {
         "turno": state.get("turno", 0) + 1,
         "status": state.get("status", STATUS_ACTIVE),
-        "area": state.get("area", "indefinida"),
+        "area": area,
+        "area_do_codigo": bool(found.areas),
         "sinais": {"strong": sorted(found.strong), "weak": sorted(found.weak)},
         "classificacao": None,
         "falha": False,
@@ -73,7 +80,9 @@ def route_by_model(state: AgentState, runtime: Runtime[TurnContext]) -> str:
         return "apos_encerramento"
     if model is None:  # model failure
         # Out of quota and no trigger at all: try a literal passage from the base.
-        if state.get("degradado") and not any(state["sinais"].values()):
+        # Area and scheduling are not triggers here.
+        triggers = set(state["sinais"]["strong"]) | set(state["sinais"]["weak"])
+        if state.get("degradado") and not triggers - {"agendamento"}:
             return "informacao"
         return "pos_transbordo" if status == STATUS_HANDED_OFF else "transbordo"
 
@@ -91,6 +100,9 @@ def route_by_model(state: AgentState, runtime: Runtime[TurnContext]) -> str:
 
     if any(found[key] for key in _MODEL_HANDOFF):
         return "transbordo"
+    # Scheduling found by code wins over the model's intent and confidence (c02).
+    if "agendamento" in state["sinais"]["strong"]:
+        return "agendamento"
     if (
         intent in ("saudacao", "outro")
         and state["area"] == "indefinida"
@@ -166,8 +178,10 @@ class Agent:
         self.graph = build_graph()
 
     def chat(self, conversa_id: str, text: str) -> AgentState:
+        # PII goes first: guard, model, retriever and state only see the clean text.
+        clean = remove_pii(text)
         return self.graph.invoke(
             {"conversa_id": conversa_id},
             config={"configurable": {"thread_id": conversa_id}},
-            context=TurnContext(text=text, deps=self.deps),
+            context=TurnContext(text=clean, deps=self.deps),
         )

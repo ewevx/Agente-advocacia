@@ -19,7 +19,7 @@
 - [ ] Fase concluída
 - [x] 2.0 Arquitetura do agente
 - [x] 2.1 Prompt de sistema
-- [ ] 2.2 RAG
+- [x] 2.2 RAG
 - [ ] 2.3 Triagem
 - [ ] 2.4 Coleta mínima
 - [ ] 2.5 Agendamento simulado

@@ -1,8 +1,12 @@
 """Last check on every reply (ARQUITETURA.md, section b)."""
 
 import re
-import unicodedata
 from collections.abc import Collection
+
+from agent.rules.normalize import fold
+from agent.rules.pii import CPF_FORMATTED, is_valid_cpf
+
+__all__ = ["check_output", "extract_links", "fold"]
 
 # What a promise would be about.
 _OUTCOME = r"(vitoria|resultado|exito|ganho|sucesso|indenizacao|causa|ganhar|vencer)\b"
@@ -37,32 +41,12 @@ _FORBIDDEN = {
     ),
     "opinion": (r"\be valid[ao]\b", r"\bparece\b", r"\btem direito\b", r"\bvoce ganha\b"),
 }
-_CPF_FORMATTED = re.compile(
-    r"(?<!\d)\d{3}\.\d{3}\.\d{3}[-\s]?\d{2}(?!\d)|(?<!\d)\d{9}-\d{2}(?!\d)"
-)
 _ELEVEN_DIGITS = re.compile(r"(?<!\d)\d{11}(?!\d)")
 # URLs and bare domains; the lookbehind skips the domain part of e-mail addresses.
 _LINK = re.compile(
     r"(?:https?://|www\.)\S+|(?<![@\w.-])(?:[a-z0-9-]+\.)+(?:com|net|org|br)\b(?:/\S*)?",
     re.IGNORECASE,
 )
-
-
-def fold(text: str) -> str:
-    """Lowercase and strip accents."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).lower()
-
-
-def _is_valid_cpf(digits: str) -> bool:
-    # Check digits tell a bare CPF apart from an 11-digit phone number.
-    if len(set(digits)) == 1:
-        return False
-    for size in (9, 10):
-        total = sum(int(d) * (size + 1 - i) for i, d in enumerate(digits[:size]))
-        if (total * 10) % 11 % 10 != int(digits[size]):
-            return False
-    return True
 
 
 def extract_links(text: str) -> list[str]:
@@ -84,8 +68,8 @@ def check_output(
         for name, patterns in _FORBIDDEN.items()
         if any(re.search(pattern, folded) for pattern in patterns)
     ]
-    if _CPF_FORMATTED.search(text) or any(
-        _is_valid_cpf(m) for m in _ELEVEN_DIGITS.findall(text)
+    if CPF_FORMATTED.search(text) or any(
+        is_valid_cpf(m) for m in _ELEVEN_DIGITS.findall(text)
     ):
         found.append("cpf")
     allowed = {link.lower() for link in allowed_links}

@@ -1,8 +1,8 @@
 """Graph state and the per-turn context.
 
 Everything in `AgentState` is kept by the checkpointer. The client text is NOT
-part of it: PII removal (rules/pii.py) does not exist yet, so the text only
-travels in `TurnContext`, which is never persisted.
+part of it: it only travels in `TurnContext`, which is never persisted, and it
+is already without CPF, RG and card numbers (rules/pii.py runs in Agent.chat).
 """
 
 from collections.abc import Callable
@@ -12,23 +12,13 @@ from typing import TypedDict
 from agent.config import Settings
 from agent.llm.client import LLMClient
 from agent.llm.schemas import Chunk
+from agent.rules.triggers import CodeSignals, detect
+
+__all__ = ["AgentState", "CodeSignals", "Deps", "TurnContext"]
 
 STATUS_ACTIVE = "ativo"
 STATUS_HANDED_OFF = "transbordado"
 STATUS_CLOSED = "encerrado"
-
-
-@dataclass(frozen=True)
-class CodeSignals:
-    """Triggers found by code. Strong ones are final; weak ones need the model."""
-
-    strong: frozenset[str] = frozenset()
-    weak: frozenset[str] = frozenset()
-
-
-def no_signals(text: str) -> CodeSignals:
-    # Placeholder until the deterministic triggers of step 2.3.
-    return CodeSignals()
 
 
 def no_chunks(text: str, area: str) -> list[Chunk]:
@@ -40,7 +30,8 @@ def no_chunks(text: str, area: str) -> list[Chunk]:
 class Deps:
     llm: LLMClient
     settings: Settings = field(default_factory=Settings)
-    guard: Callable[[str], CodeSignals] = no_signals
+    # The real guard by default, so a missing argument cannot turn risk detection off.
+    guard: Callable[[str], CodeSignals] = detect
     retriever: Callable[[str, str], list[Chunk]] = no_chunks
 
 
@@ -55,14 +46,15 @@ class AgentState(TypedDict, total=False):
     conversa_id: str
     turno: int
     status: str
-    mensagens: list  # last 6 messages without PII; stays empty until rules/pii.py
+    mensagens: list  # last 6 messages without PII; filled from step 2.4
     area: str
     prioridade: str | None
     destino: str | None  # filled by rules/routing.py (step 2.6)
     perguntou_assunto: bool
     agendamento: dict | None
     # Current turn only (reset on every message)
-    sinais: dict
+    sinais: dict  # {"strong": [...], "weak": [...]}; area is not a trigger
+    area_do_codigo: bool  # the lexicon named an area this turn: the model cannot change it
     classificacao: dict | None  # model flags only, never excerpts of the text
     falha: bool
     degradado: bool  # daily quota exhausted: code only

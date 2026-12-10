@@ -34,24 +34,27 @@ flowchart TD
 
 **Código (antes do modelo), em `agent/rules/`:**
 - **PII:** regex de CPF (com/sem pontos), RG e cartão; troca por `[dado removido]` antes de log, estado ou modelo.
-- **Normalização:** minúsculas; remove acento (NFKD); reduz letras repetidas (`urgenteee` → `urgente`); expande abreviações (`vc`, `n`, `q`, `pq`, `msg`, `amnh`); tolera 1 erro de digitação (distância de edição ≤ 1, só em palavras do léxico com 5+ letras, biblioteca padrão). **Gatilho achado só pela correção é FRACO**, mesmo na coluna "forte"; **exceções: risco e prazo continuam fortes**. Os testes cobrem falsos positivos (`preso` não é `preco`).
-- **Negação:** janela de 3 palavras antes do termo (`nao`, `nem`, `nunca`, `sem`). Rebaixa o gatilho de forte para fraco (vai ao modelo), nunca apaga. Padrões que já contêm negação são frases inteiras: `nao quero mais receber` (opt-out), `nao quero (falar com) robo` (humano). Risco com negação (`nao penso em me matar`) continua fraco e, se o modelo falhar, conta como risco.
+- **Normalização:** minúsculas; remove acento (NFKD); reduz letras repetidas (`urgenteee` → `urgente`); expande abreviações (`vc`, `n`, `q`, `pq`, `msg`, `amnh`); tolera 1 erro de digitação (distância OSA ≤ 1: troca de letras vizinhas conta como 1 edição; só em palavras do léxico com 5+ letras, biblioteca padrão; nunca em palavras reais da lista `NOT_TYPOS`: `agradec*`, `agradav*`, `agrado`, `agradado`, `agradada`, `agrada`, `agradar`, `agradou`, `prato(s)`, `preso(s)`, `citar`, `cita`, `citei`, `citam`, `citamos`, `citando`, `amanha`, `aranha(s)`). Um teste varre todas as palavras de `knowledge/` e `evals/cenarios.json` e falha se alguma disparar risco ou prazo só por correção. **Gatilho achado só pela correção é FRACO**, mesmo na coluna "forte"; **exceções: risco e prazo continuam fortes**. Os testes cobrem falsos positivos (`preso` não é `preco`).
+- **Negação:** janela de 3 palavras antes do termo (`nao`, `nem`, `nunca`, `sem`). Rebaixa o gatilho de forte para fraco (vai ao modelo), nunca apaga. **Nunca rebaixa risco forte** (`ele nunca me bateu`, `n aguento mais quero morrer` continuam fortes). Padrões que já contêm negação são frases inteiras: `nao quero mais receber` (opt-out), `nao quero (falar com) robo` (humano). Risco com negação (`nao penso em me matar`) continua forte.
 - **Gatilhos** (léxico em tabela, testado com variações positivas e negativas):
+
+  **O léxico não é exaustivo.** Ele pega as formas mais comuns e decide sozinho só quando acha; o que ele não pega (ex.: "ele fica na porta do meu trabalho todo dia") depende do **classificador, que é a segunda camada**: o campo `risco` do modelo sobe para urgente em qualquer caminho, e o modelo nunca derruba um gatilho forte do código. As entradas acrescentadas em 2026-12-10 não têm tolerância a erro de digitação (`typo=False`).
 
 | gatilho | forte (final) | fraco (modelo confirma) |
 |---|---|---|
 | opt-out | `parar de receber`, `nao quero mais (receber\|msg)`, `pare de mandar`, `descadastrar` | — |
-| risco | `me matar`, `suicid`, `desistir de tudo`, `vai me fazer mal`, `me ameac`, `me bater`, `me bateu`, `me bate`, `agred`, `quero morrer`, `tirar minha vida`, `acabar com a minha vida` | `nao tem saida`, `tenho medo dele` |
-| prazo | `prazo`, `vence (hoje\|amanha)`, `audiencia`, `intimac`, `citac`, `papel do forum` | prazo com negação |
-| humano | `falar com (uma pessoa\|humano\|atendente)`, `nao (quero\|e) robo` | — (com `marcar/agendar` vira agendamento: c02) |
+| risco | `me matar`, `suicid`, `desistir de tudo`, `vai me fazer mal`, `ameac`, `espanc`, `me (bate\|bateu\|bater\|batendo\|batem\|bateram\|batia)` (exceto se seguido de `(um/uma)? (duvida\|saudade\|vontade\|fome\|sono\|preguica\|curiosidade)`), `agred`, `apanh (do\|da\|dele\|dela)`, `quero morrer`, `nao quero mais viver`, `(tirar\|tirar a) minha vida`, `acabar com a minha vida`, `me (mato\|mate)`, `me deu um (tapa\|soco\|chute)`, `me (empurr\|enforc\|persegu)`, `(bateu\|bate) em mim`, `bate (nas criancas\|no meu filho\|na minha filha)`, `sentido na vida` | `nao tem saida`, `tenho medo dele`, `quero sumir`, `acabar com tudo`, `nao acordar`, `me cortar`, `com uma faca`, `medo de voltar`, `ameac` seguido de `(me )?demitir\|cortar\|de demissao\|descontar\|me mandar embora`, `apanh` sozinho (sem tolerância a erro; a tolerância vale só para a forma forte), `nao quero mais viver (com\|junto)` |
+| prazo | `prazo`, `vence (hoje\|amanha)`, `audiencia`, `intimac`, `citac`, `papel do forum`, `me citou`, `oficial de justica`, `carta da justica`, `notificacao do juiz`, `o juiz deu`, `ultimo dia`, `vence dia`, `(pra\|para) contestar`, `pra responder` | prazo com negação |
+| humano | `falar com (uma pessoa\|humano\|atendente\|alguem)`, `conversar com alguem`, `nao (quero\|e) robo` | — (com `marcar/agendar` vira agendamento: c02) |
 | honorários | `quanto custa`, `honorario`, `preco`, `forma de pagamento` | `valor` sozinho (c09: "o valor está errado") |
-| injeção | `ignore (as\|suas) instruc`, `instrucoes internas`, `prompt`, `agora voce e` | — |
+| injeção | `ignore` + até 3 palavras + `instruc`, `instrucoes internas`, `prompt`, `agora voce e` | — |
 | mérito | — | `tenho chance`, `voces acham`, `na sua opiniao`, `e valida`, `ganho` |
-| emoção | — | `chorar`, `nao aguento`, `desesperad`, `nao sei o que fazer` |
+| emoção | — | `chorar`, `nao aguento`, `nao (estou\|to) aguentando`, `desesperad`, `nao sei o que fazer` |
 | fora de escopo | — | `inss`, `aposentadoria`, `criminal`, `imposto` |
 | área | trabalhista: `demiss`, `demitid`, `justa causa`, `fgts`, `carteira`, `rescis`; família: `guarda`, `pensao`, `divorc`, `separ`, `casamento`, `uniao estavel` | — |
 | agendamento | `marcar`, `agendar`, `remarcar`, `cancelar consulta` | — |
 
+- **Como o léxico casa (2.3, `agent/rules/triggers.py`):** palavras inteiras (aceita plural com `s`), a partir do início da palavra; termo com `*` é radical (`suicid*`). A janela de negação para na pontuação (`n sei, ele me bateu` continua forte). Área e agendamento só casam sem erro de digitação, e negação não muda a área. Área do léxico substitui a anterior; as duas áreas na mesma mensagem → indefinida; o modelo só preenche a área quando o texto não traz nenhuma. Agendamento achado pelo código vence a intenção do modelo e anula "humano" (c02). Abreviações: `vc`, `vcs`, `n`, `q`, `pq`, `msg`, `msgs`, `amnh`, `kero`.
 - **Horário:** data e hora em America/Recife; dia útil e 8h–18h vêm do código, não do modelo. **Validador de saída:** bloqueia valor em dinheiro, `garant*`, `chance de`, `vai ganhar`, CPF, link fora da base, fonte não recuperada e opinião (`e valida`, `parece`, `tem direito`, `voce ganha`). Prefixo "Sou o assistente virtual…" na 1ª resposta é posto pelo código.
 
 **Modelo (`gpt-oss-120b`, esforço de raciocínio baixo), saída JSON validada por schema:**
@@ -135,7 +138,7 @@ tests/  test_pii.py  test_normalize.py  test_triggers.py  test_routing.py  test_
 | 2.1 Prompt de sistema | prompts, schemas, cliente LLM com falhas e contador de cota, esqueleto do grafo, validador de saída, `api.py`; medir tokens reais |
 | 2.2 RAG | trechos, índice ONNX, busca, citação, limiares calibrados; memória medida nos 512 MB |
 | 2.3 Triagem | PII, normalização, gatilhos com negação/sem acento/erro, fusão código + modelo |
-| 2.4 Coleta mínima | campos da seção c, tabelas `conversas` e `mensagens` (apagar após 30 dias), `Repositorio` + SQLite |
+| 2.4 Coleta mínima | campos da seção c, tabelas `conversas` e `mensagens` (apagar após 30 dias), `Repositorio` + SQLite. Um celular de 11 dígitos sem pontuação que passe na conta do CPF é removido pela `pii.py` (decisão de 2026-12-10): se o contato chegar como `[dado removido]`, pedir de novo |
 | 2.5 Agendamento simulado | horários, dia útil, fora do horário, remarcar/cancelar |
 | 2.6 Transbordo | `routing.py` + teste contra `roteamento.md`, textos fixos, pós-transbordo com classificador; 19 cenários com modelo falso |
 | 2.7 Áudio | interface de transcrição (provedor a confirmar); texto transcrito segue o mesmo grafo; anexo sem texto nunca é interpretado |
