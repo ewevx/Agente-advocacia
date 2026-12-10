@@ -57,3 +57,49 @@ def test_model_text_needs_a_retrieved_source():
 @pytest.mark.parametrize("name", [n for n in dir(messages) if n.isupper() and n[0] != "_"])
 def test_every_fixed_message_passes(name):
     assert check_output(getattr(messages, name)) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "FGTS é o Fundo de Garantia do Tempo de Serviço.",
+        "A gestante tem garantia provisória de emprego.",
+        "As garantias provisórias são analisadas na consulta.",
+        "Casos com prazo são prioritários, sem garantia de retorno imediato.",
+        "A lei garante um período de estabilidade.",
+        "A lei garante férias ao trabalhador.",
+        "O assistente virtual não promete resultado.",
+    ],
+)
+def test_informative_use_of_guarantee_passes(text):
+    assert check_output(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Garanto que dá certo.",
+        "Garantimos o resultado.",
+        "Posso garantir que o juiz aceita.",
+        "Vamos garantir a sua indenização.",
+        "O resultado é garantido.",
+        "Resultado garantido!",
+        "Garantido! Pode vir.",
+        "É causa ganha.",
+        "Sua causa está ganha.",
+        "O escritório garante a vitória.",
+        "A Dra. Helena garante um bom acordo.",
+        "Isso garante a vitória.",
+        "Temos garantia de êxito.",
+        "Damos garantia.",
+        "A lei te garante isso.",
+        "Isso lhe garante o pagamento.",
+        "A lei garante a você as férias.",
+        "A lei garante o seu emprego.",
+        "Seu direito está garantido.",
+        "Sua pensão fica garantida.",
+        "Seus direitos estão garantidos.",
+    ],
+)
+def test_promises_are_blocked(text):
+    assert "promise" in check_output(text)

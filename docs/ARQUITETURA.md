@@ -1,6 +1,6 @@
 # Arquitetura do agente (Fase 2)
 
-Projeto com **dados simulados** (escritório fictício). Desenho sem código; números de tokens e limiares são **estimativas, não medidas**. Princípio: **regra de segurança nunca depende só do modelo.** O código decide primeiro; o modelo só pode **subir** prioridade ou acrescentar sinais, nunca derrubar um gatilho forte do código. Na dúvida, o caminho é transbordo. Ordem do roteador: **risco em qualquer estado** (sempre com os números de emergência, mesmo junto de opt-out ou após transbordo) > opt-out > transbordado > demais gatilhos fortes > classificador.
+Projeto com **dados simulados** (escritório fictício). Tokens, memória e limiares da busca foram medidos em 2026-12-10 (seções e, f). Princípio: **regra de segurança nunca depende só do modelo.** O código decide primeiro; o modelo só pode **subir** prioridade ou acrescentar sinais, nunca derrubar um gatilho forte do código. Na dúvida, o caminho é transbordo. Ordem do roteador: **risco em qualquer estado** (sempre com os números de emergência, mesmo junto de opt-out ou após transbordo) > opt-out > transbordado > demais gatilhos fortes > classificador.
 
 ## a. Fluxo
 
@@ -92,20 +92,30 @@ Nunca pede: CPF, RG, endereço, detalhes do caso. Nunca guarda: CPF, RG, conteú
 
 ## e. RAG
 
-- **Trechos:** um por seção `##` de cada arquivo de `knowledge/`, com id `arquivo#secao` e `area` do cabeçalho; seção acima de ~300 tokens divide por parágrafo. `docs/roteamento.md` fica fora.
-- **Índice:** gerado localmente (ONNX), salvo no repositório e carregado na memória ao subir a API (~40 trechos; sem banco vetorial na demo). **Busca:** top-3 por cosseno, filtrando pela área se conhecida. Limiares provisórios, calibrados na 2.2 com c01, c18 e paráfrases: ≥ alto → responde; entre baixo e alto → resposta parcial + oferta de humano; < baixo → transbordo Camila (baixa confiança).
+- **Trechos:** um por seção `##` de cada arquivo de `knowledge/`, com id `arquivo#secao` (o título sem acento, com hífens) e área tirada do nome do arquivo (`trabalhista`, `familia` ou `geral`). São 40; o maior tem menos de 400 caracteres, então não há divisão por parágrafo (a geração do índice falha se uma seção passar de 512 tokens). `docs/roteamento.md` fica fora.
+- **Modelo:** `intfloat/multilingual-e5-small` (MIT), ONNX int8, revisão `614241f`. Os prefixos `query:` e `passage:` ficam só em `agent/rag/embedder.py`; mensagem acima de 512 tokens é truncada.
+- **Índice:** gerado localmente, salvo em `agent/rag/index/` com o hash da base e carregado na memória ao subir a API (sem banco vetorial na demo). **Busca:** top-3 por cosseno; com área conhecida, essa área mais `geral`. Regras: ≥ alto → responde; entre baixo e alto → resposta + oferta de humano; < baixo → transbordo Camila (baixa confiança), sem chamar o respondedor.
+- **Limiares provisórios: baixo 0,855 e alto 0,88** (`agent/config.py`). Medição de 2026-12-10 em `evals/rag_calibracao.json` (20 respondíveis, 14 não): menor score respondível 0,8585; maior não respondível 0,8747 (c18: 0,8746); trecho certo em 1º lugar em 18 de 20. **Os scores foram medidos nesta máquina (Windows 11) e os limiares precisam ser conferidos no Linux do Render antes da demo (etapa 6.1):** o int8 usado é voltado a AVX512-VNNI e outra CPU pode dar valores um pouco diferentes; as margens são de 0,0035 no limiar baixo e 0,0053 no alto.
+- **Limitações conhecidas:**
+  - Os dois grupos **se sobrepõem**: nenhum limiar separa tudo.
+  - Na faixa do meio, o transbordo do que a base não responde (ex.: c18) **depende de o modelo devolver `suportada = false`**.
+  - No modo degradado, "como marco consulta?" recebe o trecho de **remarcar** (1º lugar errado, com score acima do alto).
 - **Citação:** o modelo devolve `fontes`; o código confere que são ids recuperados e escreve "Fonte: faq-geral › Qual é o horário de atendimento?". Sem fonte válida ou `suportada = false` → transbordo (c18).
+- **Modo degradado:** com a cota esgotada e nenhum gatilho do código, score ≥ alto devolve o trecho literal com a fonte e os números de emergência; senão, transbordo.
+- **Memória:** processo da API com modelo e índice carregados, depois de uma busca: no `uvicorn`, 278 MiB residentes, pico de 329 MiB (Windows 11, 2026-12-10; conferir no Linux do Render). O limite do projeto é 350 MiB. Os ids de token vêm do `sentencepiece`; com o `tokenizers`, os mesmos ids custavam 489 MiB.
 
-## f. Chamadas e tokens por turno (estimativa, não medido)
+## f. Chamadas e tokens por turno (medido em 2026-12-10)
 
-| caminho | chamadas | tokens (entrada + saída + raciocínio) |
+`openai/gpt-oss-120b`, raciocínio baixo, mensagens fictícias. Tokens = entrada + saída (inclui raciocínio).
+
+| caminho | chamadas | tokens |
 |---|---|---|
-| opt-out, humano/honorários forte, risco/prazo com área no léxico | 0 | 0 |
-| transbordo após classificar, risco/prazo sem área, agendamento, esclarecer | 1 | ~1.200 |
-| informação (classificador + respondedor) | 2 | ~2.500 |
-| pós-transbordo (classificador; +1 se dúvida geral) | 1–2 | ~1.200–2.500 |
+| resolvido só pelo código, ou score abaixo do limiar baixo no modo degradado | 0 | 0 (pelo desenho) |
+| só classificação | 1 | 656 a 720 |
+| informação (classificador + respondedor) | 2 | 1.207 a 1.309 (3 turnos completos) |
+| informação com os 3 maiores trechos | 2 | até 1.485 (soma: 720 + 765) |
 
-Pior caso ~2.500/turno: 8K TPM ≈ 3 turnos/min; 200K TPD ≈ 80 turnos/dia ≈ 13 conversas de 6 turnos (a STACK supunha ~27). Medir na 2.1. Testes usam modelo falso e cache em disco por hash da entrada.
+Pós-transbordo e nova tentativa por JSON inválido não foram medidos. No pior caso medido (1.485 por turno): 8K TPM ≈ 5 turnos/min; 200K TPD ≈ 134 turnos/dia ≈ 22 conversas de 6 turnos. Testes usam modelo falso.
 
 ## g. Arquivos e etapas
 

@@ -1,6 +1,7 @@
 """HTTP API. Local use only in this step: no authentication, no PII removal yet."""
 
 import uuid
+from contextlib import asynccontextmanager
 from functools import lru_cache
 
 from fastapi import Depends, FastAPI
@@ -9,9 +10,18 @@ from pydantic import BaseModel, ConfigDict, Field
 from agent.config import Settings, groq_api_key, load_settings
 from agent.graph import Agent
 from agent.llm.client import GroqLLMClient
+from agent.rag.embedder import OnnxEmbedder
+from agent.rag.retriever import Retriever
 from agent.state import Deps
 
-app = FastAPI(title="Maré Alta - assistente virtual (dados simulados)")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    get_agent()  # load the model and the index at startup, not on the first message
+    yield
+
+
+app = FastAPI(title="Maré Alta - assistente virtual (dados simulados)", lifespan=lifespan)
 
 
 class ChatRequest(BaseModel):
@@ -31,7 +41,8 @@ class ChatResponse(BaseModel):
 def get_agent() -> Agent:
     settings = load_settings()
     llm = GroqLLMClient(api_key=groq_api_key(), settings=settings)
-    return Agent(Deps(llm=llm, settings=settings))
+    retriever = Retriever(OnnxEmbedder())
+    return Agent(Deps(llm=llm, settings=settings, retriever=retriever))
 
 
 @app.post("/chat", response_model=ChatResponse)

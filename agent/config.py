@@ -18,6 +18,10 @@ class Settings:
     area_min_confidence: float = 0.7
     min_confidence: float = 0.7
     max_message_chars: int = 2000
+    # Cosine similarity of the best passage. PROVISIONAL: measured on Windows with
+    # evals/rag_calibracao.json; check on Render's Linux before the demo (step 6.1).
+    rag_low: float = 0.855
+    rag_high: float = 0.88
 
 
 def load_settings() -> Settings:

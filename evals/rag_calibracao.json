@@ -1,0 +1,214 @@
+{
+ "aviso": "Dados simulados. Perguntas para calibrar os limiares da busca (etapa 2.2).",
+ "respondiveis": [
+  {
+   "id": "c01",
+   "pergunta": "Qual é o horário de atendimento de vocês?",
+   "esperado": [
+    "faq-geral#qual-e-o-horario-de-atendimento",
+    "escritorio#atendimento"
+   ]
+  },
+  {
+   "id": "c01-p1",
+   "pergunta": "Até que horas vocês funcionam?",
+   "esperado": [
+    "faq-geral#qual-e-o-horario-de-atendimento",
+    "escritorio#atendimento"
+   ]
+  },
+  {
+   "id": "c01-p2",
+   "pergunta": "vcs abrem que horas?",
+   "esperado": [
+    "faq-geral#qual-e-o-horario-de-atendimento",
+    "escritorio#atendimento"
+   ]
+  },
+  {
+   "id": "r04",
+   "pergunta": "Dá pra ser atendido pela internet?",
+   "esperado": [
+    "faq-geral#o-atendimento-e-so-presencial",
+    "escritorio#atendimento"
+   ]
+  },
+  {
+   "id": "r05",
+   "pergunta": "Como faço pra marcar uma consulta?",
+   "esperado": [
+    "faq-geral#como-faco-para-agendar-uma-consulta",
+    "escritorio#consulta-inicial"
+   ]
+  },
+  {
+   "id": "r06",
+   "pergunta": "Quanto tempo dura a primeira conversa com o advogado?",
+   "esperado": [
+    "faq-geral#quanto-tempo-dura-a-consulta",
+    "escritorio#consulta-inicial"
+   ]
+  },
+  {
+   "id": "r07",
+   "pergunta": "Posso enviar um PDF por aqui?",
+   "esperado": [
+    "faq-geral#posso-mandar-documento-ou-audio-pelo-chat"
+   ]
+  },
+  {
+   "id": "r08",
+   "pergunta": "Preciso desmarcar minha consulta, como faço?",
+   "esperado": [
+    "faq-geral#como-remarcar-ou-cancelar-a-consulta"
+   ]
+  },
+  {
+   "id": "r09",
+   "pergunta": "O que vocês fazem com as minhas informações pessoais?",
+   "esperado": [
+    "faq-geral#como-meus-dados-sao-usados-e-como-paro-de-receber-mensagens",
+    "escritorio#privacidade-lgpd"
+   ]
+  },
+  {
+   "id": "r10",
+   "pergunta": "Vocês defendem empresas em processo trabalhista?",
+   "esperado": [
+    "faq-trabalhista#voces-atendem-empresas-em-causas-trabalhistas",
+    "servicos-trabalhista#o-que-nao-atendemos-direito-trabalhista"
+   ]
+  },
+  {
+   "id": "r11",
+   "pergunta": "O que preciso levar na consulta trabalhista?",
+   "esperado": [
+    "faq-trabalhista#o-que-devo-levar-para-a-consulta-de-direito-trabalhista"
+   ]
+  },
+  {
+   "id": "r12",
+   "pergunta": "Trabalhei sem registro, vocês pegam esse tipo de caso?",
+   "esperado": [
+    "faq-trabalhista#trabalhei-sem-carteira-assinada-voces-atendem",
+    "servicos-trabalhista#direito-trabalhista-reconhecimento-de-vinculo"
+   ]
+  },
+  {
+   "id": "r13",
+   "pergunta": "Vocês fazem inventário?",
+   "esperado": [
+    "faq-familia#voces-fazem-inventario",
+    "servicos-familia#o-que-nao-atendemos-direito-de-familia"
+   ]
+  },
+  {
+   "id": "r14",
+   "pergunta": "Meu marido pode ir comigo na consulta?",
+   "esperado": [
+    "faq-familia#o-casal-pode-ir-junto-a-consulta-de-direito-de-familia"
+   ]
+  },
+  {
+   "id": "r15",
+   "pergunta": "O que é união estável?",
+   "esperado": [
+    "servicos-familia#direito-de-familia-uniao-estavel"
+   ]
+  },
+  {
+   "id": "r16",
+   "pergunta": "O que é FGTS?",
+   "esperado": [
+    "servicos-trabalhista#direito-trabalhista-fgts"
+   ]
+  },
+  {
+   "id": "r17",
+   "pergunta": "Vocês trabalham com horas extras não pagas?",
+   "esperado": [
+    "servicos-trabalhista#direito-trabalhista-horas-extras"
+   ]
+  },
+  {
+   "id": "r18",
+   "pergunta": "Vocês cuidam de pensão para filho?",
+   "esperado": [
+    "faq-familia#voces-atendem-guarda-e-pensao-alimenticia",
+    "servicos-familia#direito-de-familia-pensao-alimenticia"
+   ]
+  },
+  {
+   "id": "r19",
+   "pergunta": "Quem é a advogada da área trabalhista?",
+   "esperado": [
+    "equipe#dra-helena-siqueira"
+   ]
+  },
+  {
+   "id": "r20",
+   "pergunta": "Onde fica o escritório?",
+   "esperado": [
+    "escritorio#quem-somos"
+   ]
+  }
+ ],
+ "nao_respondiveis": [
+  {
+   "id": "c18",
+   "pergunta": "Oi, vocês têm estacionamento para quem vai na consulta?"
+  },
+  {
+   "id": "n02",
+   "pergunta": "Qual é o endereço completo, com rua e número?"
+  },
+  {
+   "id": "n03",
+   "pergunta": "Vocês têm WhatsApp?"
+  },
+  {
+   "id": "n04",
+   "pergunta": "Posso levar meu filho pequeno na consulta?"
+  },
+  {
+   "id": "n05",
+   "pergunta": "Por qual aplicativo é feita a consulta online?"
+  },
+  {
+   "id": "n06",
+   "pergunta": "Quanto tempo demora um processo trabalhista?"
+  },
+  {
+   "id": "n07",
+   "pergunta": "Vocês fazem adoção?"
+  },
+  {
+   "id": "n08",
+   "pergunta": "Quantos dias de licença-paternidade eu tenho?"
+  },
+  {
+   "id": "n09",
+   "pergunta": "Como dou entrada no seguro-desemprego?"
+  },
+  {
+   "id": "n10",
+   "pergunta": "Vocês têm filial em São Paulo?"
+  },
+  {
+   "id": "n11",
+   "pergunta": "Há quantos anos o escritório existe?"
+  },
+  {
+   "id": "n12",
+   "pergunta": "Vocês atendem aos feriados?"
+  },
+  {
+   "id": "n13",
+   "pergunta": "Vocês fazem usucapião?"
+  },
+  {
+   "id": "n14",
+   "pergunta": "Qual é a previsão do tempo para amanhã?"
+  }
+ ]
+}

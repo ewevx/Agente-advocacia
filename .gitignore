@@ -10,3 +10,5 @@ chroma/
 ROTEIRO_P1.md
 docs/referencias/
 .pytest_cache/
+# Embedding model files: downloaded by python -m agent.rag.download_model
+agent/rag/models/

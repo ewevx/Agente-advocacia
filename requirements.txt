@@ -5,6 +5,11 @@ uvicorn==0.56.0         # BSD-3-Clause
 pydantic==2.14.4        # MIT
 groq==1.7.0             # Apache-2.0
 python-dotenv==1.2.4    # BSD-3-Clause
+onnxruntime==1.32.0     # MIT
+sentencepiece==0.2.3    # Apache-2.0
+# numpy is BSD-3-Clause; its bundled parts add 0BSD, MIT, Zlib and CC0-1.0, all
+# permissive. Approved by Ewerton on 2026-12-10. numpy 2.5 requires Python 3.12+.
+numpy==2.5.5            # BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
 tzdata==2026.6          # Apache-2.0
 pytest==9.2.0           # MIT
 httpx==0.29.0           # BSD-3-Clause

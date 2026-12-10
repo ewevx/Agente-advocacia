@@ -2,7 +2,7 @@
 
 from langgraph.runtime import Runtime
 
-from agent.llm.client import LLMError
+from agent.llm.client import LLMError, LLMQuotaExhausted
 from agent.llm.schemas import ClassifierOutput
 from agent.rules.output_guard import fold
 from agent.state import AgentState, TurnContext
@@ -25,6 +25,8 @@ def classificar(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
     ctx = runtime.context
     try:
         result = ctx.deps.llm.classify(ctx.text)
+    except LLMQuotaExhausted:
+        return {"classificacao": None, "falha": True, "degradado": True}
     except LLMError:
         return {"classificacao": None, "falha": True}
     # Excerpts of the client text stay out of the state.

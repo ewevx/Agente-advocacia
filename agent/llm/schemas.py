@@ -37,6 +37,8 @@ class Chunk(BaseModel):
 
     id: str
     texto: str
+    titulo: str = ""
+    score: float = 0.0  # cosine similarity; used by code only, never sent to the model
 
 
 def strict_json_schema(model: type[BaseModel]) -> dict:

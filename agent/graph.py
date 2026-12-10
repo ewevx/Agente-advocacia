@@ -39,6 +39,7 @@ def guarda(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
         "sinais": {"strong": sorted(found.strong), "weak": sorted(found.weak)},
         "classificacao": None,
         "falha": False,
+        "degradado": False,
         "resposta": "",
         "do_modelo": False,
         "fontes": [],
@@ -71,6 +72,9 @@ def route_by_model(state: AgentState, runtime: Runtime[TurnContext]) -> str:
     if status == STATUS_CLOSED:
         return "apos_encerramento"
     if model is None:  # model failure
+        # Out of quota and no trigger at all: try a literal passage from the base.
+        if state.get("degradado") and not any(state["sinais"].values()):
+            return "informacao"
         return "pos_transbordo" if status == STATUS_HANDED_OFF else "transbordo"
 
     confident = model["confianca"] >= runtime.context.deps.settings.min_confidence
@@ -115,7 +119,7 @@ def saida(state: AgentState) -> dict:
         allowed_links=state["links_permitidos"],
     )
     if violations:
-        reply = messages.LOW_CONFIDENCE
+        reply = messages.FAILURE if state.get("falha") else messages.LOW_CONFIDENCE
         if state["status"] == STATUS_ACTIVE:
             update["status"] = STATUS_HANDED_OFF
             update["prioridade"] = raise_priority(state.get("prioridade"), "normal")

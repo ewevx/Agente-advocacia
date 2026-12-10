@@ -1,0 +1,247 @@
+{
+ "base_hash": "5485b2279ebfdff28279ffcff302734640ef23303c22eb742ec4c6c3ed3b4a61",
+ "model": "intfloat/multilingual-e5-small",
+ "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+ "sections": [
+  {
+   "id": "equipe#dra-helena-siqueira",
+   "titulo": "Dra. Helena Siqueira",
+   "area": "geral",
+   "texto": "- Função: advogada\n- Área: trabalhista"
+  },
+  {
+   "id": "equipe#dr-rafael-monteiro",
+   "titulo": "Dr. Rafael Monteiro",
+   "area": "geral",
+   "texto": "- Função: advogado\n- Área: família"
+  },
+  {
+   "id": "equipe#camila-duarte",
+   "titulo": "Camila Duarte",
+   "area": "geral",
+   "texto": "- Função: recepção e agenda\n- Área: geral"
+  },
+  {
+   "id": "escritorio#quem-somos",
+   "titulo": "Quem somos",
+   "area": "geral",
+   "texto": "A Maré Alta Advocacia é um escritório pequeno, sediado em Recife (PE). Atuamos nas áreas de direito trabalhista e de direito de família."
+  },
+  {
+   "id": "escritorio#atendimento",
+   "titulo": "Atendimento",
+   "area": "geral",
+   "texto": "Atendemos de forma presencial e online. Funcionamos de segunda a sexta-feira, das 8h às 18h, no horário de Recife."
+  },
+  {
+   "id": "escritorio#consulta-inicial",
+   "titulo": "Consulta inicial",
+   "area": "geral",
+   "texto": "A consulta inicial dura 45 minutos. Ela pode ser agendada pelo assistente virtual ou por uma pessoa da equipe."
+  },
+  {
+   "id": "escritorio#honorarios",
+   "titulo": "Honorários",
+   "area": "geral",
+   "texto": "O assistente virtual não informa valores, faixas nem formas de pagamento. Esse tema é tratado pelo advogado responsável."
+  },
+  {
+   "id": "escritorio#fora-do-horario",
+   "titulo": "Fora do horário",
+   "area": "geral",
+   "texto": "Fora do horário de atendimento, o assistente virtual registra o seu contato e informa que a equipe volta a atender no próximo dia útil, a partir das 8h. Casos com prazo ou urgência são marcados como prioritários para o advogado, sem garantia de retorno imediato. Se houver um prazo prestes a vencer, não espere: procure um advogado ou o órgão responsável o quanto antes."
+  },
+  {
+   "id": "escritorio#privacidade-lgpd",
+   "titulo": "Privacidade (LGPD)",
+   "area": "geral",
+   "texto": "Pedimos apenas o mínimo de dados necessário para o atendimento. Você pode pedir para falar com uma pessoa a qualquer momento e pode pedir para não receber mensagens. O texto da conversa fica guardado por até 30 dias para a equipe acompanhar o atendimento. Não envie CPF, RG ou dados de cartão."
+  },
+  {
+   "id": "escritorio#limites-do-assistente-virtual",
+   "titulo": "Limites do assistente virtual",
+   "area": "geral",
+   "texto": "O assistente virtual não dá parecer jurídico e não promete resultado. Ele se apresenta como assistente virtual, cita a base de conhecimento e, quando não tiver segurança para responder, encaminha o caso a uma pessoa da equipe."
+  },
+  {
+   "id": "escritorio#contato",
+   "titulo": "Contato",
+   "area": "geral",
+   "texto": "E-mail: contato@marealta.example\nTelefone: (81) 00000-0000"
+  },
+  {
+   "id": "faq-familia#o-que-devo-levar-para-a-consulta-de-direito-de-familia",
+   "titulo": "O que devo levar para a consulta de direito de família?",
+   "area": "familia",
+   "texto": "Leve um documento de identificação e os documentos que você já tiver sobre o assunto."
+  },
+  {
+   "id": "faq-familia#o-casal-pode-ir-junto-a-consulta-de-direito-de-familia",
+   "titulo": "O casal pode ir junto à consulta de direito de família?",
+   "area": "familia",
+   "texto": "A recepção confirma antes de agendar se o casal pode ir junto à consulta."
+  },
+  {
+   "id": "faq-familia#voces-atendem-guarda-e-pensao-alimenticia",
+   "titulo": "Vocês atendem guarda e pensão alimentícia?",
+   "area": "familia",
+   "texto": "Sim. No direito de família, o escritório atende guarda e convivência, e também pensão alimentícia. A análise do seu caso é feita na consulta."
+  },
+  {
+   "id": "faq-familia#quanto-tempo-demora-um-divorcio",
+   "titulo": "Quanto tempo demora um divórcio?",
+   "area": "familia",
+   "texto": "O assistente virtual não estima o tempo de um divórcio, que é tema de direito de família. Ele pode encaminhar a sua dúvida ao Dr. Rafael Monteiro, advogado de direito de família."
+  },
+  {
+   "id": "faq-familia#voces-fazem-inventario",
+   "titulo": "Vocês fazem inventário?",
+   "area": "familia",
+   "texto": "Não. O Maré Alta Advocacia não atende inventário. No direito de família, atendemos divórcio, guarda e convivência, pensão alimentícia e união estável."
+  },
+  {
+   "id": "faq-geral#como-faco-para-agendar-uma-consulta",
+   "titulo": "Como faço para agendar uma consulta?",
+   "area": "geral",
+   "texto": "Você pode agendar pelo assistente virtual ou pedir para uma pessoa da equipe agendar por você. A consulta inicial dura 45 minutos."
+  },
+  {
+   "id": "faq-geral#o-atendimento-e-so-presencial",
+   "titulo": "O atendimento é só presencial?",
+   "area": "geral",
+   "texto": "Não. O Maré Alta Advocacia atende de forma presencial e também online."
+  },
+  {
+   "id": "faq-geral#qual-e-o-horario-de-atendimento",
+   "titulo": "Qual é o horário de atendimento?",
+   "area": "geral",
+   "texto": "A equipe atende de segunda a sexta-feira, das 8h às 18h, no horário de Recife. Fora desse horário, o assistente virtual registra o seu contato e a equipe volta a atender no próximo dia útil, a partir das 8h."
+  },
+  {
+   "id": "faq-geral#quanto-tempo-dura-a-consulta",
+   "titulo": "Quanto tempo dura a consulta?",
+   "area": "geral",
+   "texto": "A consulta inicial dura 45 minutos."
+  },
+  {
+   "id": "faq-geral#quanto-custa-a-consulta",
+   "titulo": "Quanto custa a consulta?",
+   "area": "geral",
+   "texto": "O assistente virtual não informa valores, faixas nem formas de pagamento. Esse tema é tratado pelo advogado responsável, e o assistente pode encaminhar a sua dúvida para a equipe."
+  },
+  {
+   "id": "faq-geral#posso-mandar-documento-ou-audio-pelo-chat",
+   "titulo": "Posso mandar documento ou áudio pelo chat?",
+   "area": "geral",
+   "texto": "Sim. Você pode enviar áudio de até 1 minuto, que é transcrito, e arquivos PDF, JPG ou PNG de até 5 MB. O assistente virtual não analisa documentos; quem os vê é a equipe. Nesta demonstração, envie apenas arquivos fictícios."
+  },
+  {
+   "id": "faq-geral#como-remarcar-ou-cancelar-a-consulta",
+   "titulo": "Como remarcar ou cancelar a consulta?",
+   "area": "geral",
+   "texto": "Você pode pedir ao assistente virtual ou falar com a recepção (Camila Duarte, recepção e agenda)."
+  },
+  {
+   "id": "faq-geral#como-meus-dados-sao-usados-e-como-paro-de-receber-mensagens",
+   "titulo": "Como meus dados são usados e como paro de receber mensagens?",
+   "area": "geral",
+   "texto": "Usamos apenas o mínimo de dados necessário para o seu atendimento e agendamento, conforme a LGPD. Você pode pedir para não receber mais mensagens ou para falar com uma pessoa da equipe a qualquer momento. O texto da conversa fica guardado por até 30 dias para a equipe acompanhar o atendimento. Não envie CPF, RG ou dados de cartão."
+  },
+  {
+   "id": "faq-trabalhista#voces-atendem-empresas-em-causas-trabalhistas",
+   "titulo": "Vocês atendem empresas em causas trabalhistas?",
+   "area": "trabalhista",
+   "texto": "Não. No direito trabalhista, o Maré Alta Advocacia atende somente o trabalhador, e não as empresas."
+  },
+  {
+   "id": "faq-trabalhista#o-que-devo-levar-para-a-consulta-de-direito-trabalhista",
+   "titulo": "O que devo levar para a consulta de direito trabalhista?",
+   "area": "trabalhista",
+   "texto": "Leve um documento de identificação e os documentos que você já tiver sobre o assunto."
+  },
+  {
+   "id": "faq-trabalhista#trabalhei-sem-carteira-assinada-voces-atendem",
+   "titulo": "Trabalhei sem carteira assinada. Vocês atendem?",
+   "area": "trabalhista",
+   "texto": "Sim. Vínculo de emprego sem registro em carteira é um tema tratado em direito trabalhista. O caso é analisado na consulta, e o assistente virtual não dá parecer sobre ele."
+  },
+  {
+   "id": "faq-trabalhista#ainda-estou-no-emprego-posso-marcar-a-consulta",
+   "titulo": "Ainda estou no emprego. Posso marcar a consulta?",
+   "area": "trabalhista",
+   "texto": "Sim. O escritório atende trabalhadores em direito trabalhista, e isso inclui quem ainda está no emprego. A análise do seu caso é feita na consulta."
+  },
+  {
+   "id": "faq-trabalhista#voces-dizem-se-vou-ganhar-a-causa-trabalhista",
+   "titulo": "Vocês dizem se vou ganhar a causa trabalhista?",
+   "area": "trabalhista",
+   "texto": "O assistente virtual não estima chances e não promete resultado. Ele pode encaminhar a sua dúvida à Dra. Helena Siqueira, advogada de direito trabalhista."
+  },
+  {
+   "id": "servicos-familia#direito-de-familia-divorcio",
+   "titulo": "Direito de família: divórcio",
+   "area": "familia",
+   "texto": "Divórcio é o fim do casamento. Pode ser feito de forma consensual, quando o casal concorda, ou de forma litigiosa, quando há discordância. O tema costuma tratar também da divisão de bens e dos filhos. No direito de família, o escritório pode analisar a sua situação em consulta."
+  },
+  {
+   "id": "servicos-familia#direito-de-familia-guarda-e-convivencia",
+   "titulo": "Direito de família: guarda e convivência",
+   "area": "familia",
+   "texto": "Guarda é a definição de com quem a criança ou o adolescente vive no dia a dia. Convivência é a forma como os pais dividem o tempo com os filhos, como finais de semana, feriados e férias. No direito de família, o escritório pode analisar a sua situação em consulta."
+  },
+  {
+   "id": "servicos-familia#direito-de-familia-pensao-alimenticia",
+   "titulo": "Direito de família: pensão alimentícia",
+   "area": "familia",
+   "texto": "Pensão alimentícia é o auxílio financeiro pago para o sustento de filhos ou de outro familiar que precise. O assunto inclui pedidos, revisões e o cumprimento do que foi combinado ou decidido. No direito de família, o escritório pode analisar a sua situação em consulta."
+  },
+  {
+   "id": "servicos-familia#direito-de-familia-uniao-estavel",
+   "titulo": "Direito de família: união estável",
+   "area": "familia",
+   "texto": "União estável é a convivência de um casal, pública e contínua, com intenção de formar família, sem casamento no papel. O tema pode envolver o reconhecimento dessa união ou o seu fim. No direito de família, o escritório pode analisar a sua situação em consulta."
+  },
+  {
+   "id": "servicos-familia#o-que-nao-atendemos-direito-de-familia",
+   "titulo": "O que não atendemos (direito de família)",
+   "area": "familia",
+   "texto": "O Maré Alta Advocacia atende direito trabalhista, somente para o trabalhador, e direito de família. Não atende empresas em causas trabalhistas, inventário, criminal, previdenciário nem consumidor."
+  },
+  {
+   "id": "servicos-trabalhista#direito-trabalhista-rescisao-e-verbas-rescisorias",
+   "titulo": "Direito trabalhista: rescisão e verbas rescisórias",
+   "area": "trabalhista",
+   "texto": "A rescisão é o fim do contrato de trabalho, por iniciativa da empresa ou do trabalhador. As verbas rescisórias são os pagamentos feitos nesse momento, como o saldo de salário e outros itens. No direito trabalhista, o escritório pode analisar o seu caso em consulta."
+  },
+  {
+   "id": "servicos-trabalhista#direito-trabalhista-horas-extras",
+   "titulo": "Direito trabalhista: horas extras",
+   "area": "trabalhista",
+   "texto": "Horas extras são as horas trabalhadas além da jornada combinada ou prevista em lei. O tema costuma envolver controle de ponto, escalas e os pagamentos ou folgas correspondentes. No direito trabalhista, o escritório pode analisar o seu caso em consulta."
+  },
+  {
+   "id": "servicos-trabalhista#direito-trabalhista-reconhecimento-de-vinculo",
+   "titulo": "Direito trabalhista: reconhecimento de vínculo",
+   "area": "trabalhista",
+   "texto": "Vínculo de emprego é a relação em que a pessoa trabalha de forma contínua para uma empresa, sob as ordens dela. O tema surge quando há trabalho sem registro em carteira ou quando o contrato foi chamado de outro nome. No direito trabalhista, o escritório pode analisar o seu caso em consulta."
+  },
+  {
+   "id": "servicos-trabalhista#direito-trabalhista-assedio-no-trabalho",
+   "titulo": "Direito trabalhista: assédio no trabalho",
+   "area": "trabalhista",
+   "texto": "Assédio no trabalho é a conduta repetida de humilhação, pressão ou constrangimento contra a pessoa no ambiente de trabalho. Pode vir de superiores, de colegas ou da própria empresa, e pode ser moral ou sexual. No direito trabalhista, o escritório pode analisar o seu relato em consulta."
+  },
+  {
+   "id": "servicos-trabalhista#direito-trabalhista-fgts",
+   "titulo": "Direito trabalhista: FGTS",
+   "area": "trabalhista",
+   "texto": "FGTS, o Fundo de Garantia do Tempo de Serviço, é o depósito mensal que a empresa faz em conta vinculada ao trabalhador durante o contrato. Dúvidas comuns envolvem depósitos não feitos, extratos e saques. No direito trabalhista, o escritório pode analisar o seu caso em consulta."
+  },
+  {
+   "id": "servicos-trabalhista#o-que-nao-atendemos-direito-trabalhista",
+   "titulo": "O que não atendemos (direito trabalhista)",
+   "area": "trabalhista",
+   "texto": "O Maré Alta Advocacia atende direito trabalhista, somente para o trabalhador, e direito de família. Não atende empresas em causas trabalhistas, inventário, criminal, previdenciário nem consumidor."
+  }
+ ]
+}

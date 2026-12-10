@@ -1,30 +1,35 @@
-"""Measure real token usage with at most 3 calls to Groq (spends quota).
+"""Measure real token usage with at most 4 calls to Groq (spends quota).
 
 Run from the repository root:  .venv\\Scripts\\python -m scripts.measure_tokens
-Only token counts, finish reason and error class names are printed. All messages are fictitious.
+Needs the embedding model (python -m agent.rag.download_model). Only token counts, finish
+reason, passage ids and error class names are printed. All messages are fictitious.
 """
-
-import re
-from pathlib import Path
 
 from agent.config import groq_api_key, load_settings
 from agent.llm import prompts
 from agent.llm.client import GroqLLMClient, LLMError
 from agent.llm.schemas import Chunk, ClassifierOutput, ResponderOutput
+from agent.rag.corpus import load_sections
+from agent.rag.embedder import OnnxEmbedder
+from agent.rag.retriever import TOP_K, Retriever
 
-FAQ = Path(__file__).resolve().parents[1] / "knowledge" / "faq-geral.md"
+QUESTION = "Qual é o horário de atendimento?"
 
 
-def sample_chunks() -> list[Chunk]:
-    """Three real sections of the fictitious FAQ, the same top-3 size as the design."""
-    sections = re.split(r"^## ", FAQ.read_text(encoding="utf-8"), flags=re.MULTILINE)[1:4]
-    return [Chunk(id=f"faq-geral#{i}", texto=s.strip()) for i, s in enumerate(sections, 1)]
+def largest_chunks() -> list[Chunk]:
+    """The biggest passages of the base: the most the responder can be sent."""
+    sections = sorted(load_sections(), key=lambda s: len(s.titulo) + len(s.texto), reverse=True)
+    return [Chunk(id=s.id, titulo=s.titulo, texto=s.texto) for s in sections[:TOP_K]]
 
 
 def main() -> None:
     api_key = groq_api_key()
     if not api_key:
         raise SystemExit("GROQ_API_KEY is not set in .env")
+    retrieved = Retriever(OnnxEmbedder())(QUESTION, "indefinida")
+    largest = largest_chunks()
+    for name, chunks in (("retrieved", retrieved), ("largest", largest)):
+        print(f"{name}: {', '.join(c.id for c in chunks)}")
     client = GroqLLMClient(api_key=api_key, settings=load_settings())
     calls = [
         ("classifier (short)", prompts.classifier_messages("Oi, bom dia!"), ClassifierOutput),
@@ -37,8 +42,13 @@ def main() -> None:
             ClassifierOutput,
         ),
         (
-            "responder",
-            prompts.responder_messages("Qual é o horário de atendimento?", sample_chunks()),
+            "responder (retrieved top-3)",
+            prompts.responder_messages(QUESTION, retrieved),
+            ResponderOutput,
+        ),
+        (
+            "responder (3 largest)",
+            prompts.responder_messages(QUESTION, largest),
             ResponderOutput,
         ),
     ]

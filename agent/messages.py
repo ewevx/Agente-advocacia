@@ -35,7 +35,11 @@ LOW_CONFIDENCE = f"Não consigo responder isso com segurança. {_HANDED_OFF}"
 # Model failure: without code triggers we cannot rule out risk, so the numbers go along.
 FAILURE = f"{LOW_CONFIDENCE} Se houver perigo agora: {EMERGENCY_NUMBERS}"
 
-CLARIFY = "Para eu direcionar o atendimento: o seu assunto é trabalhista ou de família?"
+PARTIAL_OFFER = "Se isso não responder à sua dúvida, posso chamar uma pessoa da equipe."
+# Reply built without the model: code alone cannot rule out risk.
+DEGRADED_NOTICE = f"Se houver perigo agora: {EMERGENCY_NUMBERS}"
+
+CLARIFY ="Para eu direcionar o atendimento: o seu assunto é trabalhista ou de família?"
 ALREADY_WITH_TEAM = "Sua conversa já está com a equipe."
 ALREADY_WITH_TEAM_FAILURE = f"{ALREADY_WITH_TEAM} Se houver perigo agora: {EMERGENCY_NUMBERS}"
 OPT_OUT = "Certo, encerrei a conversa e você não receberá novas mensagens."

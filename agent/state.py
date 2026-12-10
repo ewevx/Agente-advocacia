@@ -32,7 +32,7 @@ def no_signals(text: str) -> CodeSignals:
 
 
 def no_chunks(text: str, area: str) -> list[Chunk]:
-    # Placeholder until the retriever of step 2.2.
+    # Default for tests; the API plugs in rag/retriever.py.
     return []
 
 
@@ -65,6 +65,7 @@ class AgentState(TypedDict, total=False):
     sinais: dict
     classificacao: dict | None  # model flags only, never excerpts of the text
     falha: bool
+    degradado: bool  # daily quota exhausted: code only
     resposta: str
     do_modelo: bool
     fontes: list[str]

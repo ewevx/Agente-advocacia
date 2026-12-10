@@ -1,12 +1,20 @@
 import pytest
 
 from agent import messages
+from agent.config import Settings
 from agent.graph import Agent
 from agent.llm.client import FakeLLMClient, LLMRateLimited, LLMTimeout, TokenCounter
 from agent.llm.schemas import Chunk
 from agent.state import CodeSignals, Deps
 
-CHUNK = Chunk(id="faq-geral#horario", texto="Atendemos de segunda a sexta, das 8h às 18h.")
+CHUNK = Chunk(
+    id="faq-geral#horario",
+    titulo="Qual é o horário?",
+    texto="Atendemos de segunda a sexta, das 8h às 18h.",
+    score=0.9,
+)
+# Test thresholds, independent from the calibrated ones.
+SETTINGS = Settings(rag_low=0.5, rag_high=0.8)
 
 
 def out(intencao="informacao", **changes):
@@ -26,6 +34,7 @@ def make_agent(*script, strong=(), weak=(), chunks=()):
     llm = FakeLLMClient(script)
     deps = Deps(
         llm=llm,
+        settings=SETTINGS,
         guard=lambda text: CodeSignals(
             frozenset(s for s in strong if s in text), frozenset(w for w in weak if w in text)
         ),
@@ -94,7 +103,7 @@ def test_sourced_answer_goes_out():
     agent, _ = make_agent(out(), answer("Das 8h às 18h."), chunks=[CHUNK])
     state = agent.chat("a", "horário?")
     assert "Das 8h às 18h." in state["resposta"]
-    assert CHUNK.id in state["resposta"]
+    assert "Fonte: faq-geral › Qual é o horário?" in state["resposta"]
     assert state["status"] == "ativo"
 
 

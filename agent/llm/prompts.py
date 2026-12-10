@@ -34,7 +34,7 @@ def classifier_messages(text: str) -> list[dict]:
 
 
 def responder_messages(text: str, chunks: list[Chunk]) -> list[dict]:
-    payload = {"trechos": [c.model_dump() for c in chunks], "mensagem_cliente": text}
+    payload = {"trechos": [c.model_dump(exclude={"score"}) for c in chunks], "mensagem_cliente": text}
     return [
         {"role": "system", "content": RESPONDER_SYSTEM},
         {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},

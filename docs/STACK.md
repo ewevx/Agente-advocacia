@@ -21,10 +21,11 @@ Legenda: **NÃO CONFIRMADO** = não encontrado em fonte oficial lida. Trechos en
 
 - **Modelo ONNX rodando na própria API** (Render), para a base e para a pergunta.
 - **Carga inicial** da base gerada localmente.
-- **Memória nos 512 MB:** a medir na Fase 2.
-- **Licença do modelo ONNX:** NÃO CONFIRMADO (ver seção 5).
+- **Modelo:** `intfloat/multilingual-e5-small`, int8, revisão `614241f`. **Licença MIT**, conforme a [página do modelo](https://huggingface.co/intfloat/multilingual-e5-small) (consulta em 2026-12-10).
+- **Bibliotecas:** `onnxruntime` (MIT), `sentencepiece` (Apache-2.0), `numpy`.
+- **Memória nos 512 MB:** medida em 2026-12-10 no Windows 11 (não no Linux do Render): processo do `uvicorn` com 278 MiB residentes, pico de 329 MiB.
 
-## 3. Orçamento de tokens (medido em parte, 2026-12-09)
+## 3. Orçamento de tokens (medido, 2026-12-10)
 
 Modelos propostos (Groq, plano grátis):
 - **Agente:** `openai/gpt-oss-120b`.
@@ -34,31 +35,32 @@ Modelos propostos (Groq, plano grátis):
 
 ### Medido
 
-Uma execução de `scripts/measure_tokens.py` em 2026-12-09, `openai/gpt-oss-120b`, esforço de raciocínio baixo, mensagens fictícias, uma amostra de cada chamada. Todas terminaram com `finish_reason=stop`.
+`scripts/measure_tokens.py` em 2026-12-10, `openai/gpt-oss-120b`, esforço de raciocínio baixo, mensagens fictícias, uma amostra de cada chamada, com trechos recuperados pela busca. Todas terminaram com `finish_reason=stop`.
 
 | chamada | entrada | saída (inclui raciocínio) | raciocínio | total |
 |---|---|---|---|---|
-| classificador, mensagem curta | 543 | 136 | 46 | 679 |
-| classificador, mensagem longa | 568 | 189 | 90 | 757 |
-| respondedor, 3 trechos curtos da `faq-geral` (508 caracteres) | 450 | 106 | 42 | 556 |
+| classificador, mensagem curta | 543 | 113 | 45 | 656 |
+| classificador, mensagem longa | 568 | 152 | 60 | 720 |
+| respondedor, top-3 recuperado (horário) | 533 | 88 | 15 | 621 |
+| respondedor, 3 maiores trechos da base | 618 | 147 | 88 | 765 |
 
-### Por turno (calculado a partir das medidas)
+### Por turno
 
 | turno | chamadas | tokens |
 |---|---|---|
-| resolvido só pelo código | 0 | 0 (pelo desenho, não medido) |
-| só classificação | 1 | 679 a 757 |
-| informação (classificador + respondedor) | 2 | 1.235 a 1.313 (soma das medidas; o caminho completo não foi executado) |
+| resolvido só pelo código | 0 | 0 (pelo desenho) |
+| só classificação | 1 | 656 a 720 |
+| informação (classificador + respondedor), 3 turnos completos | 2 | 1.207 a 1.309 |
+| informação com os 3 maiores trechos (soma de 720 + 765) | 2 | até 1.485 |
 
-Não medido: trechos do tamanho máximo do desenho (~300 tokens cada), nova tentativa por JSON inválido e pós-transbordo. Com 3 trechos grandes, o turno de informação pode chegar a ~2.100 (estimativa).
+Não medido: nova tentativa por JSON inválido e pós-transbordo.
 
-### Contas (estimativa)
+### Contas (calculadas das medidas)
 
-Substituem a premissa anterior de ~1.200 tokens por turno. Cota de 200.000 tokens/dia (TPD):
-- Conversa de 6 turnos: 6 × 679 a 1.313 ≈ 4.100 a 7.900 tokens ≈ **25 a 49 conversas/dia**. Com trechos grandes (~2.100 por turno), cerca de **15**.
-- Cenário de avaliação: ~1.500 tokens do agente + ~1.000 do juiz (não medido). Agente: 200.000 ÷ 1.500 ≈ **133 cenários/dia**. Não somar com as conversas: ambos consomem a mesma cota.
-- Juiz (gpt-oss-20b, cota própria por modelo): 200.000 ÷ 1.000 ≈ **200 chamadas/dia**.
-- Limite por minuto (8K TPM): cerca de **6 turnos de informação**, **10 turnos só de classificação** ou **5 cenários** por minuto, contando só tokens do agente. A avaliação precisa de pausas.
+Cota de 200.000 tokens/dia (TPD):
+- Conversa de 6 turnos: 6 × 656 a 1.309 ≈ 3.900 a 7.900 tokens ≈ **25 a 50 conversas/dia**. Com os maiores trechos (1.485 por turno), cerca de **22**.
+- Cenário de avaliação e juiz: **não medidos**. O agente e as conversas consomem a mesma cota.
+- Limite por minuto (8K TPM): com o maior turno completo medido (1.309), cerca de **6 turnos de informação** (5 com os maiores trechos, 1.485) ou **11 turnos só de classificação** (720) por minuto. A avaliação precisa de pausas.
 
 ## 4. Como contornar (só soluções grátis e permitidas)
 
@@ -70,4 +72,4 @@ Substituem a premissa anterior de ~1.200 tokens por turno. Cota de 200.000 token
 ## 5. Decisões pendentes
 
 1. **Limites do Gemini** (RPM/TPM/RPD) antes de ativar a reserva.
-2. **Escolha e licença do modelo ONNX** (Fase 2).
+2. **Conferir no Linux do Render** a memória e os scores da busca antes da demo (etapa 6.1).

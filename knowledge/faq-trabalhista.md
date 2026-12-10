@@ -20,5 +20,5 @@ Sim. Vínculo de emprego sem registro em carteira é um tema tratado em direito 
 ## Ainda estou no emprego. Posso marcar a consulta?
 Sim. O escritório atende trabalhadores em direito trabalhista, e isso inclui quem ainda está no emprego. A análise do seu caso é feita na consulta.
 
-## Qual é a chance de ganhar uma causa trabalhista?
+## Vocês dizem se vou ganhar a causa trabalhista?
 O assistente virtual não estima chances e não promete resultado. Ele pode encaminhar a sua dúvida à Dra. Helena Siqueira, advogada de direito trabalhista.
