@@ -8,6 +8,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from agent import messages
+from agent.data.repository import AUTHOR_ASSISTANT, AUTHOR_CLIENT, Conversa
 from agent.nodes.agendamento import agendar
 from agent.nodes.classificador import classificar
 from agent.nodes.encerramento import apos_encerramento, encerrar
@@ -38,9 +39,27 @@ def guarda(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
     """
     found = runtime.context.deps.guard(runtime.context.text)
     area = found.area if found.areas else state.get("area", "indefinida")
+    # Status, priority, destination and opt-out come from the Repositorio, not only
+    # from the checkpointer, which is empty after a restart.
+    stored = runtime.context.deps.repo.ler_conversa(state["conversa_id"])
+    if stored is not None:
+        status = STATUS_CLOSED if stored.optout else stored.status
+        persisted = {
+            "prioridade": stored.prioridade,
+            "destino": stored.destino,
+            "optout": stored.optout,
+        }
+    else:
+        status = state.get("status", STATUS_ACTIVE)
+        persisted = {
+            "prioridade": state.get("prioridade"),
+            "destino": state.get("destino"),
+            "optout": bool(state.get("optout")),
+        }
     return {
         "turno": state.get("turno", 0) + 1,
-        "status": state.get("status", STATUS_ACTIVE),
+        "status": status,
+        **persisted,
         "area": area,
         "area_do_codigo": bool(found.areas),
         "sinais": {"strong": sorted(found.strong), "weak": sorted(found.weak)},
@@ -141,6 +160,30 @@ def saida(state: AgentState) -> dict:
     return update
 
 
+def gravar(state: AgentState, runtime: Runtime[TurnContext]) -> dict:
+    """Last step: store the conversation row and both messages of the turn.
+
+    The client text is already without PII (Agent.chat); the reply goes through
+    the same removal, so the database never holds CPF, RG or card numbers.
+    """
+    repo = runtime.context.deps.repo
+    conversa_id = state["conversa_id"]
+    repo.gravar_conversa(
+        Conversa(
+            conversa_id=conversa_id,
+            status=state["status"],
+            prioridade=state.get("prioridade"),
+            destino=state.get("destino"),
+            optout=bool(state.get("optout")),
+        )
+    )
+    if state.get("optout"):  # approved 2026-12-14: opt-out erases the contact
+        repo.apagar_contato(conversa_id)
+    repo.gravar_mensagem(conversa_id, AUTHOR_CLIENT, runtime.context.text)
+    repo.gravar_mensagem(conversa_id, AUTHOR_ASSISTANT, remove_pii(state["resposta"]))
+    return {}
+
+
 def build_graph():
     replies = {
         "transbordo": transbordar,
@@ -155,6 +198,7 @@ def build_graph():
     graph.add_node("guarda", guarda)
     graph.add_node("classificador", classificar)
     graph.add_node("saida", saida)
+    graph.add_node("gravar", gravar)
     for name, node in replies.items():
         graph.add_node(name, node)
         graph.add_edge(name, "saida")
@@ -166,7 +210,8 @@ def build_graph():
         ["transbordo", "encerramento", "pos_transbordo", "classificador"],
     )
     graph.add_conditional_edges("classificador", route_by_model, list(replies))
-    graph.add_edge("saida", END)
+    graph.add_edge("saida", "gravar")
+    graph.add_edge("gravar", END)
     return graph.compile(checkpointer=InMemorySaver())
 
 

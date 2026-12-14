@@ -1,7 +1,7 @@
 import pytest
 
 from agent import messages
-from agent.rules.output_guard import check_output
+from agent.rules.output_guard import check_output, fold
 
 
 @pytest.mark.parametrize(
@@ -103,3 +103,16 @@ def test_informative_use_of_guarantee_passes(text):
 )
 def test_promises_are_blocked(text):
     assert "promise" in check_output(text)
+
+
+# Step 2.4: the assistant never asks for CPF, RG, address or details of the case.
+_NEVER_ASKED = (r"\bcpf\b", r"\brg\b", r"\bidentidade\b", r"\bendereco\b", r"\bdetalhes\b")
+
+
+@pytest.mark.parametrize("name", [n for n in dir(messages) if n.isupper() and n[0] != "_"])
+def test_fixed_texts_never_ask_for_forbidden_data(name):
+    import re
+
+    text = fold(getattr(messages, name))
+    for pattern in _NEVER_ASKED:
+        assert not re.search(pattern, text), (name, pattern)

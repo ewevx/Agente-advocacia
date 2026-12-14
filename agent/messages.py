@@ -45,3 +45,17 @@ ALREADY_WITH_TEAM_FAILURE = f"{ALREADY_WITH_TEAM} Se houver perigo agora: {EMERG
 OPT_OUT = "Certo, encerrei a conversa e você não receberá novas mensagens."
 CLOSED = "Esta conversa foi encerrada a seu pedido."
 CLOSED_FAILURE = f"{CLOSED} Se houver perigo agora: {EMERGENCY_NUMBERS}"
+
+# Contact collection (step 2.4; the dialog is wired in step 2.5). Never asks for
+# CPF, RG, address or details of the case.
+CONTACT_REQUEST = (
+    "Para a equipe poder falar com você: como prefere ser chamado(a)? "
+    "Informe também um telefone com DDD ou um e-mail (só um dos dois)."
+)
+NAME_RETRY = "Não consegui entender o nome. Como prefere ser chamado(a)?"
+CONTACT_RETRY = (
+    "Não consegui ler o contato. Escreva o telefone com DDD, separando com espaço ou "
+    "hífen (por exemplo, 81 98765-4321), ou informe um e-mail."
+)
+CONTACT_SAVED = "Anotei o seu contato."
+CONTACT_GAVE_UP = "Tudo bem, seguimos sem registrar um contato."

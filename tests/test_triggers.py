@@ -385,3 +385,34 @@ def test_new_entries_do_not_fire(text):
 def test_new_entries_have_no_typo_tolerance(text):
     found = detect(text)
     assert not {"risco", "prazo"} & (found.strong | found.weak)
+
+
+# Step 2.4, fix (b): "nao vejo (mais) saida" is a weak risk, without typo tolerance.
+@pytest.mark.parametrize(
+    "text",
+    [
+        "eu nao vejo saida",
+        "não vejo mais saída",
+        "n vejo mais saida pra isso",
+        "nao vejo mais saida, to cansada",
+    ],
+)
+def test_no_way_out_is_weak_risk(text):
+    found = detect(text)
+    assert "risco" in found.weak and "risco" not in found.strong
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "nao vejo a saida do predio",
+        "nao vejo outra saida de emergencia",
+        "vejo a saida logo ali",
+        "nao vejo mais sada",  # no typo tolerance
+        "nao vejo mais saica",
+        "nao vegjo saida",
+    ],
+)
+def test_no_way_out_does_not_fire_without_the_phrase(text):
+    found = detect(text)
+    assert "risco" not in found.strong | found.weak

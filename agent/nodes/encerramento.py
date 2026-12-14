@@ -5,7 +5,12 @@ from agent.state import STATUS_CLOSED, AgentState
 
 
 def encerrar(state: AgentState) -> dict:
-    return {"resposta": messages.OPT_OUT, "status": STATUS_CLOSED, "do_modelo": False}
+    return {
+        "resposta": messages.OPT_OUT,
+        "status": STATUS_CLOSED,
+        "optout": True,
+        "do_modelo": False,
+    }
 
 
 def apos_encerramento(state: AgentState) -> dict:

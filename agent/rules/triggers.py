@@ -102,6 +102,8 @@ LEXICON: tuple[Entry, ...] = (
         for entry in (
             "quero sumir", "acabar com tudo", "nao acordar", "me cortar", "com uma faca",
             "medo de voltar",
+            # added 2026-12-14; two explicit entries, "~1" would also match "outra saida"
+            "nao vejo saida", "nao vejo mais saida",
         )
     ),
     # procedural deadline

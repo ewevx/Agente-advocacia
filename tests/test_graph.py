@@ -217,3 +217,19 @@ def test_client_text_is_not_kept_in_the_checkpoint():
     saved = agent.graph.get_state({"configurable": {"thread_id": "a"}}).values
     assert saved["area"] == "trabalhista"
     assert "segredo123" not in str(saved)
+
+
+# Step 2.4, fix (a): a risk flagged by the model counts even with low confidence.
+def test_model_risk_counts_with_low_confidence():
+    agent, _ = make_agent(out(risco=True, confianca=0.2))
+    state = agent.chat("a", "x")
+    assert state["resposta"].endswith(messages.RISK)
+    assert (state["status"], state["prioridade"]) == ("transbordado", "urgente")
+
+
+def test_model_risk_counts_with_low_confidence_after_handoff():
+    agent, _ = make_agent(out(risco=True, confianca=0.2), strong=("humano",))
+    assert agent.chat("a", "humano")["prioridade"] == "normal"
+    state = agent.chat("a", "x")
+    assert state["resposta"] == messages.RISK
+    assert (state["status"], state["prioridade"]) == ("transbordado", "urgente")

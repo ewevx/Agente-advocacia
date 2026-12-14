@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent.config import Settings, groq_api_key, load_settings
 from agent.graph import Agent
+from agent.data.sqlite_repo import SqliteRepo
 from agent.llm.client import GroqLLMClient
 from agent.rag.embedder import OnnxEmbedder
 from agent.rag.retriever import Retriever
@@ -21,7 +22,8 @@ from agent.state import Deps
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    get_agent()  # load the model and the index at startup, not on the first message
+    agent = get_agent()  # load the model and the index at startup, not on the first message
+    agent.deps.repo.apagar_antigas()  # retention also runs on every write
     yield
 
 
@@ -46,7 +48,10 @@ def get_agent() -> Agent:
     settings = load_settings()
     llm = GroqLLMClient(api_key=groq_api_key(), settings=settings)
     retriever = Retriever(OnnxEmbedder())
-    return Agent(Deps(llm=llm, settings=settings, guard=detect, retriever=retriever))
+    repo = SqliteRepo(settings.db_path)
+    return Agent(
+        Deps(llm=llm, settings=settings, guard=detect, retriever=retriever, repo=repo)
+    )
 
 
 @app.post("/chat", response_model=ChatResponse)

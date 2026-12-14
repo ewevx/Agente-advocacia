@@ -43,7 +43,7 @@ flowchart TD
 | gatilho | forte (final) | fraco (modelo confirma) |
 |---|---|---|
 | opt-out | `parar de receber`, `nao quero mais (receber\|msg)`, `pare de mandar`, `descadastrar` | — |
-| risco | `me matar`, `suicid`, `desistir de tudo`, `vai me fazer mal`, `ameac`, `espanc`, `me (bate\|bateu\|bater\|batendo\|batem\|bateram\|batia)` (exceto se seguido de `(um/uma)? (duvida\|saudade\|vontade\|fome\|sono\|preguica\|curiosidade)`), `agred`, `apanh (do\|da\|dele\|dela)`, `quero morrer`, `nao quero mais viver`, `(tirar\|tirar a) minha vida`, `acabar com a minha vida`, `me (mato\|mate)`, `me deu um (tapa\|soco\|chute)`, `me (empurr\|enforc\|persegu)`, `(bateu\|bate) em mim`, `bate (nas criancas\|no meu filho\|na minha filha)`, `sentido na vida` | `nao tem saida`, `tenho medo dele`, `quero sumir`, `acabar com tudo`, `nao acordar`, `me cortar`, `com uma faca`, `medo de voltar`, `ameac` seguido de `(me )?demitir\|cortar\|de demissao\|descontar\|me mandar embora`, `apanh` sozinho (sem tolerância a erro; a tolerância vale só para a forma forte), `nao quero mais viver (com\|junto)` |
+| risco | `me matar`, `suicid`, `desistir de tudo`, `vai me fazer mal`, `ameac`, `espanc`, `me (bate\|bateu\|bater\|batendo\|batem\|bateram\|batia)` (exceto se seguido de `(um/uma)? (duvida\|saudade\|vontade\|fome\|sono\|preguica\|curiosidade)`), `agred`, `apanh (do\|da\|dele\|dela)`, `quero morrer`, `nao quero mais viver`, `(tirar\|tirar a) minha vida`, `acabar com a minha vida`, `me (mato\|mate)`, `me deu um (tapa\|soco\|chute)`, `me (empurr\|enforc\|persegu)`, `(bateu\|bate) em mim`, `bate (nas criancas\|no meu filho\|na minha filha)`, `sentido na vida` | `nao tem saida`, `tenho medo dele`, `quero sumir`, `acabar com tudo`, `nao acordar`, `me cortar`, `com uma faca`, `medo de voltar`, `nao vejo (mais) saida` (2 entradas, sem tolerância a erro de digitação), `ameac` seguido de `(me )?demitir\|cortar\|de demissao\|descontar\|me mandar embora`, `apanh` sozinho (sem tolerância a erro; a tolerância vale só para a forma forte), `nao quero mais viver (com\|junto)` |
 | prazo | `prazo`, `vence (hoje\|amanha)`, `audiencia`, `intimac`, `citac`, `papel do forum`, `me citou`, `oficial de justica`, `carta da justica`, `notificacao do juiz`, `o juiz deu`, `ultimo dia`, `vence dia`, `(pra\|para) contestar`, `pra responder` | prazo com negação |
 | humano | `falar com (uma pessoa\|humano\|atendente\|alguem)`, `conversar com alguem`, `nao (quero\|e) robo` | — (com `marcar/agendar` vira agendamento: c02) |
 | honorários | `quanto custa`, `honorario`, `preco`, `forma de pagamento` | `valor` sozinho (c09: "o valor está errado") |
@@ -87,6 +87,18 @@ Estado do grafo (`agent/state.py`): `conversa_id`, `turno`, `status` (ativo, tra
 
 Nunca pede: CPF, RG, endereço, detalhes do caso. Nunca guarda: CPF, RG, conteúdo de documento (o que o cliente escrever por conta própria fica só em `mensagens`). `status`, `prioridade`, `destino` e opt-out são lidos do `Repositorio` antes do roteador, **não só da memória**; o resto do estado fica no checkpointer em memória (perde-se em reinício do Render). Sobreviver ao reinício exige banco externo (Supabase): SQLite no Render sem disco também se perde. Tabelas: interface `Repositorio` em `agent/data/`; Fase 2 usa SQLite local; depois Supabase, sem mudar os nós.
 
+**Implementado na 2.4 (`agent/data/`):**
+- `conversas`: `conversa_id`, `status`, `prioridade`, `destino` (fica vazio até a 2.6), `optout`. `mensagens`: `conversa_id`, `autor` (`cliente` ou `assistente`), `texto`, `criado_em` (UTC). `contatos` (aprovado por Ewerton em 2026-12-14): `conversa_id` (uma linha por conversa), `nome`, `telefone`, `email`; exatamente um dos dois vem preenchido (CHECK no banco). Não há campo além destes.
+- O nó `guarda` lê `status`, `prioridade`, `destino` e `optout` do `Repositorio` antes do roteador; o nó `gravar`, depois da validação de saída, grava a linha da conversa e as duas mensagens do turno (cliente e assistente, ambas depois da remoção de PII). Opt-out (inclusive junto de risco) grava `optout = 1` e `status = encerrado`.
+- Retenção: o banco apaga mensagens com mais de 30 dias ao abrir (subida da API) e a cada gravação; `secure_delete` tira o texto do arquivo. A linha de `conversas` não é apagada (precisa continuar valendo o opt-out; não guarda texto).
+- O arquivo do banco vem da variável `AGENTE_DB_PATH` (padrão `runtime/agente.db`, pasta ignorada pelo Git). Sem autenticação ainda. `state.mensagens` (últimas 6) continua sem preenchimento: nada lê esse campo ainda, e o estado não guarda texto do cliente.
+
+**Decisão aprovada por Ewerton em 2026-12-14: contato ao encerrar por opt-out.** Ao encerrar por opt-out (inclusive junto de risco), o código apaga nome, telefone e e-mail da conversa e mantém a linha de `conversas` com `optout = 1`, sem dado pessoal. Limite assumido: o opt-out vale por conversa; sem contato guardado, uma conversa nova do mesmo cliente não sabe do pedido anterior. Implementado e testado (`apagar_contato`, chamado pelo nó `gravar`).
+
+**Retenção do contato (decisão de 2026-12-14):** a mesma limpeza que apaga mensagens com mais de 30 dias apaga, na mesma transação, os contatos cuja conversa ficou sem nenhuma mensagem. Sem coluna nova. `secure_delete` tira o contato do arquivo. **Exceção que não existe nesta fase:** conversa transbordada e ainda sem atendimento também perde contato e mensagens aos 30 dias; revisar na etapa 4.4, quando a fila tiver o estado "atendido".
+
+**Coleta de contato (2.4, `agent/nodes/contato.py`, não ligada ao grafo; o diálogo é da 2.5):** só depois de agendamento confirmado ou transbordo, nunca depois de opt-out, e com risco só depois dos números de emergência (`can_ask_contact` e `with_contact_request` acrescentam o pedido ao final da resposta). Telefone brasileiro: DDD válido, celular de 9 dígitos começando por 9 ou fixo de 8 começando por 2 a 5, com ou sem `+55`; e-mail simples; se a pessoa escrever os dois, vale o primeiro do texto. Contato que chega como `[dado removido]` ou fora do formato é pedido de novo **uma vez** (o chamador guarda `retried`); na segunda falha a função desiste e o chamador para de pedir.
+
 ## d. Transbordo
 
 - **Prioridade:** urgente (risco, prazo) > alta (emoção forte) > normal (mérito, humano, honorários, fora de escopo, baixa confiança, agendamento não concluído). Vale a maior. **Destino:** tabela de `docs/roteamento.md` copiada para `agent/rules/routing.py`; um teste compara as duas. Risco: advogado da área + Camila; sem área: Camila. Em risco ou prazo forte sem área no léxico, 1 chamada ao classificador só para a área (com evidência); a prioridade e os números de emergência já estão fixados pelo código; se falhar, Camila.
@@ -129,7 +141,8 @@ agent/  api.py (POST /chat)  graph.py (roteador)  state.py  config.py  messages.
   rag/    build_index.py (offline)  retriever.py  index/
   nodes/  informacao.py  agendamento.py  transbordo.py  esclarecer.py  pos_transbordo.py  encerramento.py
   data/   repository.py (interface)  sqlite_repo.py      audio/  transcriber.py (interface)
-tests/  test_pii.py  test_normalize.py  test_triggers.py  test_routing.py  test_hours.py  test_output_guard.py
+  nodes/contato.py (coleta de nome e contato, 2.4; ligada ao grafo na 2.5)
+tests/  test_repository.py  test_contato.py  test_pii.py  test_normalize.py  test_triggers.py  test_routing.py  test_hours.py  test_output_guard.py
         test_llm_failures.py  test_rag.py  test_scenarios.py (19, modelo falso)  fixtures/llm_cache/
 ```
 
@@ -138,7 +151,7 @@ tests/  test_pii.py  test_normalize.py  test_triggers.py  test_routing.py  test_
 | 2.1 Prompt de sistema | prompts, schemas, cliente LLM com falhas e contador de cota, esqueleto do grafo, validador de saída, `api.py`; medir tokens reais |
 | 2.2 RAG | trechos, índice ONNX, busca, citação, limiares calibrados; memória medida nos 512 MB |
 | 2.3 Triagem | PII, normalização, gatilhos com negação/sem acento/erro, fusão código + modelo |
-| 2.4 Coleta mínima | campos da seção c, tabelas `conversas` e `mensagens` (apagar após 30 dias), `Repositorio` + SQLite. Um celular de 11 dígitos sem pontuação que passe na conta do CPF é removido pela `pii.py` (decisão de 2026-12-10): se o contato chegar como `[dado removido]`, pedir de novo |
+| 2.4 Coleta mínima | campos da seção c, tabelas `conversas` e `mensagens` (apagar após 30 dias), `Repositorio` + SQLite. Um celular de 11 dígitos sem pontuação que passe na conta do CPF é removido pela `pii.py` (decisão de 2026-12-10): se o contato chegar como `[dado removido]`, a função de coleta pede de novo **uma vez** e depois desiste (feito na 2.4) |
 | 2.5 Agendamento simulado | horários, dia útil, fora do horário, remarcar/cancelar |
 | 2.6 Transbordo | `routing.py` + teste contra `roteamento.md`, textos fixos, pós-transbordo com classificador; 19 cenários com modelo falso |
 | 2.7 Áudio | interface de transcrição (provedor a confirmar); texto transcrito segue o mesmo grafo; anexo sem texto nunca é interpretado |

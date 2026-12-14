@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from typing import TypedDict
 
 from agent.config import Settings
+from agent.data.repository import Repositorio
+from agent.data.sqlite_repo import SqliteRepo
 from agent.llm.client import LLMClient
 from agent.llm.schemas import Chunk
 from agent.rules.triggers import CodeSignals, detect
@@ -33,6 +35,8 @@ class Deps:
     # The real guard by default, so a missing argument cannot turn risk detection off.
     guard: Callable[[str], CodeSignals] = detect
     retriever: Callable[[str, str], list[Chunk]] = no_chunks
+    # In memory by default, so tests never create files; the API plugs in the file.
+    repo: Repositorio = field(default_factory=SqliteRepo)
 
 
 @dataclass(frozen=True)
@@ -46,10 +50,11 @@ class AgentState(TypedDict, total=False):
     conversa_id: str
     turno: int
     status: str
-    mensagens: list  # last 6 messages without PII; filled from step 2.4
+    mensagens: list  # last 6 messages without PII; not filled yet (nothing reads them)
     area: str
     prioridade: str | None
     destino: str | None  # filled by rules/routing.py (step 2.6)
+    optout: bool  # set on opt-out; read from the Repositorio before every turn
     perguntou_assunto: bool
     agendamento: dict | None
     # Current turn only (reset on every message)

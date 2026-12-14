@@ -68,6 +68,7 @@ def transbordar(state: AgentState) -> dict:
     closed = state.get("status") == STATUS_CLOSED or found["optout"]
     return {
         "resposta": text,
+        "optout": bool(state.get("optout")) or found["optout"],
         "status": STATUS_CLOSED if closed else STATUS_HANDED_OFF,
         "prioridade": raise_priority(state.get("prioridade"), priority),
         "do_modelo": False,

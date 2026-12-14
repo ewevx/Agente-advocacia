@@ -22,11 +22,16 @@ class Settings:
     # evals/rag_calibracao.json; check on Render's Linux before the demo (step 6.1).
     rag_low: float = 0.855
     rag_high: float = 0.88
+    # SQLite file, relative to the working directory; the folder is ignored by Git.
+    db_path: str = "runtime/agente.db"
 
 
 def load_settings() -> Settings:
     load_dotenv()
-    return Settings(tpd_limit=int(os.getenv("GROQ_TPD_LIMIT") or Settings.tpd_limit))
+    return Settings(
+        tpd_limit=int(os.getenv("GROQ_TPD_LIMIT") or Settings.tpd_limit),
+        db_path=os.getenv("AGENTE_DB_PATH") or Settings.db_path,
+    )
 
 
 def groq_api_key() -> str | None:
