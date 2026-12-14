@@ -22,7 +22,7 @@
 - [x] 2.2 RAG
 - [x] 2.3 Triagem
 - [x] 2.4 Coleta mínima
-- [ ] 2.5 Agendamento simulado
+- [x] 2.5 Agendamento simulado
 - [ ] 2.6 Transbordo
 - [ ] 2.7 Áudio: transcrição e mesmas regras do texto
 
@@ -47,7 +47,7 @@
 
 ## Fase 5 — Automações
 - [ ] Fase concluída
-- [ ] 5.1 Lembrete
+- [ ] 5.1 Lembrete (checar `optout` antes de enviar: opt-out não cancela a consulta marcada; vale também para o follow-up 5.2)
 - [ ] 5.2 Follow-up
 - [ ] 5.3 Fora do horário
 - [ ] 5.4 Resumo diário

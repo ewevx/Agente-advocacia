@@ -66,7 +66,6 @@ def test_subject_is_asked_only_once():
         (out("merito"), messages.MERIT, "normal"),
         (out("honorarios"), messages.FEES, "normal"),
         (out("fora_escopo"), messages.OUT_OF_SCOPE, "normal"),
-        (out("agendar"), messages.SCHEDULING, "normal"),
         (out(emocao_forte=True), messages.EMOTION, "alta"),
         (out(prazo=True), messages.DEADLINE, "urgente"),
         (out(risco=True), messages.RISK, "urgente"),
@@ -179,7 +178,7 @@ def test_after_hand_off():
     assert say()["prioridade"] == "urgente"
     assert say()["resposta"] == messages.ALREADY_WITH_TEAM_FAILURE
     assert say()["resposta"] == messages.ALREADY_WITH_TEAM  # information, no passages
-    assert say()["resposta"] == messages.ALREADY_WITH_TEAM  # scheduling
+    assert "Horários livres" in say()["resposta"]  # scheduling goes on after a hand-off
     assert say()["resposta"] == messages.RISK
 
 

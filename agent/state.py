@@ -14,6 +14,7 @@ from agent.data.repository import Repositorio
 from agent.data.sqlite_repo import SqliteRepo
 from agent.llm.client import LLMClient
 from agent.llm.schemas import Chunk
+from agent.rules.hours import Clock, recife_now
 from agent.rules.triggers import CodeSignals, detect
 
 __all__ = ["AgentState", "CodeSignals", "Deps", "TurnContext"]
@@ -37,6 +38,8 @@ class Deps:
     retriever: Callable[[str, str], list[Chunk]] = no_chunks
     # In memory by default, so tests never create files; the API plugs in the file.
     repo: Repositorio = field(default_factory=SqliteRepo)
+    # "Now" for scheduling: injectable, so tests choose the date. Aware datetime.
+    clock: Clock = recife_now
 
 
 @dataclass(frozen=True)
@@ -56,7 +59,9 @@ class AgentState(TypedDict, total=False):
     destino: str | None  # filled by rules/routing.py (step 2.6)
     optout: bool  # set on opt-out; read from the Repositorio before every turn
     perguntou_assunto: bool
-    agendamento: dict | None
+    agendamento: dict | None  # scheduling dialog (nodes/agendamento.py); holds the name for one turn
+    risco_visto: bool  # a risk was found in this conversation
+    numeros_mostrados: bool  # a reply already carried the emergency numbers
     # Current turn only (reset on every message)
     sinais: dict  # {"strong": [...], "weak": [...]}; area is not a trigger
     area_do_codigo: bool  # the lexicon named an area this turn: the model cannot change it

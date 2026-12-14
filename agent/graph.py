@@ -110,6 +110,13 @@ def route_by_model(state: AgentState, runtime: Runtime[TurnContext]) -> str:
     if found["optout"]:
         return "encerramento"
 
+    # A scheduling dialog in progress: the answer is part of it, whatever the model
+    # thinks of a short reply ("sim", "terça"). Only the interruptions below leave it.
+    if (state.get("agendamento") or {}).get("etapa") and not any(
+        found[key] for key in _MODEL_HANDOFF
+    ):
+        return "agendamento"
+
     if status == STATUS_HANDED_OFF:
         if found["prazo"] or found["emocao"] or not confident:
             return "pos_transbordo"
@@ -142,6 +149,11 @@ def saida(state: AgentState) -> dict:
     """Validate the reply and add the virtual-assistant notice to the first one."""
     update: dict = {}
     reply = state["resposta"]
+    # A dialog not touched this turn was interrupted (risk, deadline, human, fees...):
+    # it is abandoned and nothing was written.
+    dialog = state.get("agendamento")
+    if dialog and dialog.get("turno") != state["turno"]:
+        update["agendamento"] = None
     violations = check_output(
         reply,
         from_model=state["do_modelo"],
@@ -157,6 +169,10 @@ def saida(state: AgentState) -> dict:
     if state["turno"] == 1:
         reply = f"{messages.ASSISTANT_PREFIX} {reply}"
     update["resposta"] = reply
+    # Kept for can_ask_contact: contact is never asked before the emergency numbers.
+    update["risco_visto"] = bool(state.get("risco_visto")) or flags(state)["risco"]
+    if messages.EMERGENCY_NUMBERS in reply:
+        update["numeros_mostrados"] = True
     return update
 
 

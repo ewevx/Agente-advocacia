@@ -59,3 +59,38 @@ CONTACT_RETRY = (
 )
 CONTACT_SAVED = "Anotei o seu contato."
 CONTACT_GAVE_UP = "Tudo bem, seguimos sem registrar um contato."
+
+# Simulated scheduling (step 2.5). Dates and names are filled in by code, never by the
+# model. Every confirmation says that the agenda is simulated.
+AGENDA_SIMULATED = "A agenda é simulada nesta demonstração: nenhuma consulta real é marcada."
+# From escritorio#fora-do-horario: no promise of a quick answer.
+OUT_OF_HOURS = (
+    "No momento estamos fora do horário de atendimento (segunda a sexta, das 8h às 18h). "
+    "A equipe volta a atender no próximo dia útil, a partir das 8h, sem garantia de "
+    "retorno imediato."
+)
+BOOKING_ASK_DATE = (
+    "Não entendi o dia ou o horário. Atendemos de segunda a sexta, das 8h às 18h. "
+    'Diga, por exemplo, "amanhã de manhã", "sexta às 14h" ou "15/12".'
+)
+BOOKING_CHOOSE = (
+    "Não entendi qual horário você prefere. Responda com o número (1, 2 ou 3) "
+    "ou diga outro dia ou período."
+)
+BOOKING_YES_NO = "Não entendi. Responda sim ou não."
+BOOKING_OTHER = 'Sem problema. Qual dia ou período prefere? Por exemplo, "sexta à tarde".'
+BOOKING_DROPPED = "Tudo bem. Se quiser marcar depois, é só dizer."
+BOOKING_SLOT_TAKEN = "Esse horário não está mais disponível."
+BOOKING_KEPT = "Certo, mantive a consulta como está."
+BOOKING_NONE = (
+    "Não encontrei uma consulta confirmada nesta conversa. Se quiser marcar uma, diga o dia "
+    'ou o período que prefere, por exemplo "amanhã de manhã".'
+)
+# Asked only through can_ask_contact (nodes/contato.py), after the choice of the time.
+BOOKING_ASK_NAME = "Para registrar a consulta: como prefere ser chamado(a)?"
+BOOKING_ASK_CONTACT = (
+    "Obrigado. Agora informe um telefone com DDD ou um e-mail para contato (só um dos dois)."
+)
+BOOKING_HORIZON = (
+    "Só agendo nos próximos 30 dias. Estes são os horários mais distantes que tenho:"
+)

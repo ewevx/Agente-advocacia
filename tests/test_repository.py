@@ -187,7 +187,7 @@ def test_client_message_is_stored_after_removal_with_the_marker(db):
     stored = repo.ler_mensagens("a")
     assert [m.autor for m in stored] == [AUTHOR_CLIENT, AUTHOR_ASSISTANT]
     assert stored[0].texto == "meu cpf é [dado removido] e quero marcar"
-    assert stored[1].texto.endswith(messages.SCHEDULING)
+    assert "Horários livres" in stored[1].texto
     repo.close()
 
 

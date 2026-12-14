@@ -10,8 +10,12 @@ from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from agent.rules.hours import TZ
 from agent.data.repository import (
+    BOOKING_CANCELLED,
+    BOOKING_CONFIRMED,
     RETENTION_DAYS,
+    Agendamento,
     Contato,
     Conversa,
     Mensagem,
@@ -44,6 +48,19 @@ CREATE TABLE IF NOT EXISTS contatos (
     email TEXT,
     CHECK ((telefone IS NULL) <> (email IS NULL))
 );
+CREATE TABLE IF NOT EXISTS agendamentos (
+    conversa_id TEXT NOT NULL,
+    area TEXT NOT NULL,
+    advogado TEXT NOT NULL,
+    inicio TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('confirmado', 'cancelado'))
+);
+-- The database itself refuses a double booking, so two clients can never get the
+-- same lawyer at the same time, and a conversation has one confirmed booking.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_agendamento_horario
+    ON agendamentos (advogado, inicio) WHERE status = 'confirmado';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_agendamento_conversa
+    ON agendamentos (conversa_id) WHERE status = 'confirmado';
 """
 
 
@@ -80,9 +97,19 @@ class SqliteRepo(Repositorio):
     def _purge(self) -> int:
         limit = (self._clock().astimezone(timezone.utc) - self._retention).strftime(_TIME_FORMAT)
         cursor = self._db.execute("DELETE FROM mensagens WHERE criado_em < ?", (limit,))
-        # A contact lives as long as its conversation has some message.
+        # Bookings are stored in local Recife time, so "now" is compared in local time too.
+        local = self._clock().astimezone(TZ)
+        local_now = local.strftime("%Y-%m-%dT%H:%M:%S")
+        # A booking goes 30 days after the day of the consultation, cancelled ones too.
+        booking_limit = (local - self._retention).strftime(_TIME_FORMAT)
+        self._db.execute("DELETE FROM agendamentos WHERE inicio || ':00' < ?", (booking_limit,))
+        # A contact lives while its conversation has some message OR a confirmed booking
+        # that has not happened yet; it goes on the first cleaning after the consultation.
         self._db.execute(
-            "DELETE FROM contatos WHERE conversa_id NOT IN (SELECT conversa_id FROM mensagens)"
+            "DELETE FROM contatos WHERE conversa_id NOT IN (SELECT conversa_id FROM mensagens) "
+            "AND conversa_id NOT IN (SELECT conversa_id FROM agendamentos "
+            "WHERE status = 'confirmado' AND inicio || ':00' >= ?)",
+            (local_now,),
         )
         return cursor.rowcount
 
@@ -165,3 +192,70 @@ class SqliteRepo(Repositorio):
         if row is None:
             return None
         return Contato(row["conversa_id"], row["nome"], row["telefone"], row["email"])
+
+    def _insert_booking(self, a: Agendamento) -> None:
+        self._db.execute(
+            "INSERT INTO agendamentos (conversa_id, area, advogado, inicio, status) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (a.conversa_id, a.area, a.advogado, a.inicio, a.status),
+        )
+
+    def gravar_agendamento(self, agendamento: Agendamento) -> bool:
+        if agendamento.status != BOOKING_CONFIRMED:
+            raise ValueError("only a confirmed booking is stored")
+        try:
+            with self._lock, self._db:
+                self._insert_booking(agendamento)
+        except sqlite3.IntegrityError:
+            return False
+        return True
+
+    def ler_agendamento(self, conversa_id: str) -> Agendamento | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM agendamentos WHERE conversa_id = ? AND status = ?",
+                (conversa_id, BOOKING_CONFIRMED),
+            ).fetchone()
+        if row is None:
+            return None
+        return Agendamento(
+            row["conversa_id"], row["area"], row["advogado"], row["inicio"], row["status"]
+        )
+
+    def cancelar_agendamento(self, conversa_id: str) -> bool:
+        with self._lock, self._db:
+            cursor = self._db.execute(
+                "UPDATE agendamentos SET status = ? WHERE conversa_id = ? AND status = ?",
+                (BOOKING_CANCELLED, conversa_id, BOOKING_CONFIRMED),
+            )
+        return cursor.rowcount > 0
+
+    def remarcar_agendamento(self, conversa_id: str, novo: Agendamento) -> bool:
+        if novo.status != BOOKING_CONFIRMED or novo.conversa_id != conversa_id:
+            raise ValueError("the new booking must be confirmed and of the same conversation")
+
+        class _NoBooking(Exception):
+            pass
+
+        try:
+            # One transaction: an error in the insert undoes the cancellation.
+            with self._lock, self._db:
+                cursor = self._db.execute(
+                    "UPDATE agendamentos SET status = ? WHERE conversa_id = ? AND status = ?",
+                    (BOOKING_CANCELLED, conversa_id, BOOKING_CONFIRMED),
+                )
+                if cursor.rowcount == 0:
+                    raise _NoBooking
+                self._insert_booking(novo)
+        except (sqlite3.IntegrityError, _NoBooking):
+            return False
+        return True
+
+    def horarios_ocupados(self, advogado: str, de: str, ate: str) -> frozenset[str]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT inicio FROM agendamentos WHERE advogado = ? AND status = ? "
+                "AND inicio BETWEEN ? AND ?",
+                (advogado, BOOKING_CONFIRMED, de, ate),
+            ).fetchall()
+        return frozenset(r["inicio"] for r in rows)

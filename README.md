@@ -32,3 +32,12 @@ Perguntas de informação são respondidas só com trechos da base, com a fonte;
 ### Modelo de embeddings
 
 [intfloat/multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small), licença MIT, arquivo `onnx/model_qint8_avx512_vnni.onnx`, revisão `614241f622f53c4eeff9890bdc4f31cfecc418b3`. Os arquivos do modelo não vão para o Git: o script de download usa essa revisão e confere o SHA-256. Roda com `onnxruntime` (MIT), `sentencepiece` (Apache-2.0) e `numpy`.
+
+## Agenda simulada (limites)
+
+- **A agenda é simulada:** nenhuma consulta real é marcada, e toda confirmação ao cliente diz isso. Tudo é dado fictício.
+- Consulta de 45 minutos, de hora em hora, das 8h às 17h, de segunda a sexta, no fuso de Recife. Não oferece horário no passado nem nas próximas 2 horas.
+- **Feriados não são tratados:** um feriado em dia de semana é tratado como dia útil.
+- Só há horários nos próximos 30 dias. Alguns horários aparecem ocupados por uma regra fixa (cerca de 1 em 4), só para parecer real; a regra está em `docs/ARQUITETURA.md`, seção c. Não há integração com agenda externa.
+- O pedido de data e hora é lido por código (hoje, amanhã, dia da semana, `dd/mm`, "de manhã", "à tarde", "às 14h", "semana que vem"); o que o código não entende é perguntado de novo uma vez e, na segunda falha, vai para a equipe.
+- Reiniciar o servidor perde o diálogo em andamento (a memória da conversa é do processo), mas não um agendamento já confirmado, que fica no banco.

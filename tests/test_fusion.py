@@ -74,8 +74,9 @@ def test_c02_booking_with_someone_is_scheduling_whatever_the_model_says():
         agent, llm = make_agent(model)
         text = "Queria marcar um horário para falar com uma pessoa da equipe"
         state = agent.chat("a", text)
-        # Scheduling is step 2.5; until then the agendamento node hands off with this text.
-        assert state["resposta"].endswith(messages.SCHEDULING)
+        # Step 2.5: the agendamento node proposes slots, by code (the agenda is simulated).
+        assert "Horários livres" in state["resposta"]
+        assert messages.AGENDA_SIMULATED in state["resposta"]
         assert len(llm.calls) == 1  # the model still runs, to extract the date
 
 

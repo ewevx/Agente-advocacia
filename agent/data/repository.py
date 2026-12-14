@@ -40,6 +40,21 @@ class Contato:
     email: str | None = None
 
 
+BOOKING_CONFIRMED = "confirmado"
+BOOKING_CANCELLED = "cancelado"
+
+
+@dataclass(frozen=True)
+class Agendamento:
+    """A simulated consultation. It holds no text, only who, when and the status."""
+
+    conversa_id: str
+    area: str  # trabalhista, familia or indefinida
+    advogado: str
+    inicio: str  # local Recife time, "YYYY-MM-DDTHH:MM"
+    status: str = BOOKING_CONFIRMED  # BOOKING_CONFIRMED or BOOKING_CANCELLED
+
+
 class Repositorio(ABC):
     @abstractmethod
     def ler_conversa(self, conversa_id: str) -> Conversa | None:
@@ -73,3 +88,27 @@ class Repositorio(ABC):
         """Delete messages older than the retention period, then the contacts whose
         conversation has no message left, in one transaction. Return the messages
         deleted."""
+
+    @abstractmethod
+    def gravar_agendamento(self, agendamento: Agendamento) -> bool:
+        """Store a confirmed booking. False, with nothing written, when the lawyer
+        already has a confirmed booking at that time or the conversation already has
+        one."""
+
+    @abstractmethod
+    def ler_agendamento(self, conversa_id: str) -> Agendamento | None:
+        """The confirmed booking of the conversation, if any."""
+
+    @abstractmethod
+    def cancelar_agendamento(self, conversa_id: str) -> bool:
+        """Cancel the confirmed booking. False when there is none."""
+
+    @abstractmethod
+    def remarcar_agendamento(self, conversa_id: str, novo: Agendamento) -> bool:
+        """In ONE transaction: cancel the confirmed booking and store `novo`. False,
+        with the old booking kept, when there is none or the new time is taken."""
+
+    @abstractmethod
+    def horarios_ocupados(self, advogado: str, de: str, ate: str) -> frozenset[str]:
+        """Start times (stored text) of the confirmed bookings of the lawyer, from
+        `de` to `ate`, both included."""

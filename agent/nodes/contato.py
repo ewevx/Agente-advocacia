@@ -1,6 +1,7 @@
 """Minimal contact collection (LGPD): preferred name and ONE way to reach the person.
 
-Ready and tested in step 2.4, NOT wired to the graph: the dialog belongs to step 2.5.
+Tested in step 2.4 and wired in step 2.5: only the scheduling dialog
+(nodes/agendamento.py) asks for a contact, through `can_ask_contact`.
 Texts reach these functions already without CPF, RG and card numbers.
 
 Rules the caller (step 2.5) relies on:
@@ -16,6 +17,7 @@ from dataclasses import dataclass
 
 from agent import messages
 from agent.data.repository import Contato, Repositorio
+from agent.rules.normalize import fold
 from agent.rules.pii import REMOVED
 
 OK, RETRY, GAVE_UP = "ok", "retry", "gave_up"
@@ -34,6 +36,12 @@ _EMAIL = re.compile(
 _NAME_PREFIX = re.compile(
     r"^(?:pode\s+me\s+chamar\s+de|me\s+chame\s+de|me\s+chamo|meu\s+nome\s+(?:é|e))\s+",
     re.IGNORECASE,
+)
+# A name is at most 4 words and is not a sentence ("não quero dar meu nome", "bom dia").
+_MAX_NAME_WORDS = 4
+_NOT_NAME_WORDS = frozenset(
+    {"nao", "quero", "sim", "oi", "ola", "bom", "boa", "obrigado", "obrigada", "tchau",
+     "pra", "para", "mensagem"}
 )
 _NAME = re.compile(r"^[^\W\d_](?:[^\W\d_]|['’ -]){1,59}$")
 
@@ -98,6 +106,9 @@ def parse_contact(text: str) -> ContactInfo | None:
 def parse_name(text: str) -> str | None:
     """The name as the person wants to be called, without lead-in words."""
     name = _NAME_PREFIX.sub("", text.strip()).strip().rstrip(".!,").strip()
+    words = name.split()
+    if len(words) > _MAX_NAME_WORDS or _NOT_NAME_WORDS & {fold(w) for w in words}:
+        return None
     return name if _NAME.match(name) else None
 
 
